@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 
 namespace Memo
 {
@@ -16,9 +17,23 @@ namespace Memo
         public ObservableCollection<NotePage> Pages { get; } = new();
     }
 
-    public class Notebook
+    public class Notebook : INotifyPropertyChanged
     {
-        public string Name { get; set; } = "New Notebook";
+        private string _name = "New Notebook";
+
+        public string Name
+        {
+            get => _name;
+            set
+            {
+                if (_name == value) return;
+                _name = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));
+            }
+        }
+
         public ObservableCollection<Section> Sections { get; } = new();
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }

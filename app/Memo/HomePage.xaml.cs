@@ -15,12 +15,18 @@ namespace Memo
         {
             this.InitializeComponent();
             NotebookGrid.ItemsSource = AppData.Notebooks;
+            RefreshRecentPages();
+        }
 
+        private void RefreshRecentPages()
+        {
             var recent = AppData.Notebooks
                 .SelectMany(n => n.Sections)
                 .SelectMany(s => s.Pages)
                 .OrderByDescending(p => p.LastModified)
                 .Take(10);
+
+            RecentPages.Clear();
             foreach (var p in recent) RecentPages.Add(p);
         }
 
@@ -55,10 +61,54 @@ namespace Memo
         {
             ((UIElement)sender).Translation = Vector3.Zero;
         }
-    }
 
-    public static class AppData
-    {
-        public static ObservableCollection<Notebook> Notebooks { get; } = new();
+        private async void DeleteNotebook_Click(object sender, RoutedEventArgs e)
+        {
+            var notebook = (Notebook)((FrameworkElement)sender).Tag;
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = $"Delete \"{notebook.Name}\"?",
+                Content = "This removes the notebook and all its sections.",
+                PrimaryButtonText = "Delete",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Close
+            };
+
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+            {
+                AppData.Notebooks.Remove(notebook); // your ObservableCollection
+                RefreshRecentPages(); // refresh the recent pages after deletion
+            }
+        }
+
+        private async void RenameNotebook_Click(object sender, RoutedEventArgs e)
+        {
+            var notebook = (Notebook)((FrameworkElement)sender).Tag;
+            var box = new TextBox { Text = notebook.Name };
+            box.SelectAll();
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Rename notebook",
+                Content = box,
+                PrimaryButtonText = "Rename",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Primary
+            };
+
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary
+                && !string.IsNullOrWhiteSpace(box.Text))
+                {
+                    notebook.Name = box.Text.Trim();
+                }
+            }
+
+        public static class AppData
+        {
+            public static ObservableCollection<Notebook> Notebooks { get; } = new();
+        }
     }
 }
