@@ -163,7 +163,7 @@
                                     <!-- Cover color is the placeholder; bind to a Notebook color later -->
                                     <Grid Width="172" Height="230"
                                           CornerRadius="3,6,6,3"
-                                          Background="{ThemeResource AccentFillColorDefaultBrush}">
+                                          Background="{x:Bind local:HomePage.ToBrush(Color), Mode=OneWay}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="10" />
                                             <ColumnDefinition Width="*" />
@@ -200,13 +200,19 @@
                                                         Background="Transparent" BorderThickness="0"
                                                         Padding="6,2" Foreground="White"
                                                         AutomationProperties.Name="Notebook options"
-                                                        ToolTipService.ToolTip="Notebook options">      
+                                                        ToolTipService.ToolTip="Notebook options">
                                                     <FontIcon Glyph="&#xE712;" FontSize="14" />
                                                     <Button.Flyout>
                                                         <MenuFlyout Placement="Bottom">
                                                             <MenuFlyoutItem Text="Rename" Tag="{x:Bind}" Click="RenameNotebook_Click">
                                                                 <MenuFlyoutItem.Icon>
                                                                     <FontIcon Glyph="&#xE8AC;" />
+                                                                </MenuFlyoutItem.Icon>
+                                                            </MenuFlyoutItem>
+                                                            <MenuFlyoutSeparator />
+                                                            <MenuFlyoutItem Text="Change Color" Tag="{x:Bind}" Click="ColorNotebook_Click">
+                                                                <MenuFlyoutItem.Icon>
+                                                                    <FontIcon Glyph="&#xE790;" />
                                                                 </MenuFlyoutItem.Icon>
                                                             </MenuFlyoutItem>
                                                             <MenuFlyoutSeparator />
@@ -220,7 +226,6 @@
                                                 </Button>
                                             </Grid>
                                         </Grid>
-
                                         <!-- Page edge -->
                                         <Border Grid.Column="2" Background="#F2E8DA"
                                                 CornerRadius="0,6,6,0" />

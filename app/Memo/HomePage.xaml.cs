@@ -1,8 +1,9 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
 using System.Numerics;
 
 namespace Memo
@@ -80,6 +81,58 @@ namespace Memo
             {
                 AppData.Notebooks.Remove(notebook); // your ObservableCollection
                 RefreshRecentPages(); // refresh the recent pages after deletion
+            }
+        }
+
+        private static readonly string[] CoverColors =
+        {
+            "#3F6B4F", "#2F6F73", "#2E5A88", "#3D4A8A", "#664A86",
+            "#8A3F64", "#9B3D3D", "#A65A2E", "#7A5C43", "#4A5058"
+        };
+
+        public static SolidColorBrush ToBrush(string hex)
+        {
+            var v = Convert.ToUInt32(hex.TrimStart('#'), 16);
+            return new SolidColorBrush(Windows.UI.Color.FromArgb(
+                255, (byte)(v >> 16), (byte)(v >> 8), (byte)v));
+        }
+
+        private async void ColorNotebook_Click(object sender, RoutedEventArgs e)
+        {
+            var notebook = (Notebook)((FrameworkElement)sender).Tag;
+
+            var swatches = new GridView
+            {
+                SelectionMode = ListViewSelectionMode.Single,
+                MaxWidth = 240 // wraps into two rows of five
+            };
+            foreach (var hex in CoverColors)
+            {
+                swatches.Items.Add(new Border
+                {
+                    Width = 40,
+                    Height = 40,
+                    CornerRadius = new CornerRadius(4),
+                    Background = ToBrush(hex),
+                    Tag = hex
+                });
+            }
+            swatches.SelectedIndex = Array.IndexOf(CoverColors, notebook.Color);
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = $"Change color for \"{notebook.Name}\"",
+                Content = swatches,
+                PrimaryButtonText = "Apply",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Primary
+            };
+
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary
+                && swatches.SelectedItem is Border picked)
+            {
+                notebook.Color = (string)picked.Tag;
             }
         }
 

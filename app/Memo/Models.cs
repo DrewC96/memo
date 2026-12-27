@@ -32,6 +32,19 @@ namespace Memo
             }
         }
 
+        private string _color = "#3F6B4F";
+
+        public string Color
+        {
+            get => _color;
+            set
+            {
+                if (_color == value) return;
+                _color = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Color)));
+            }
+        }
+
         public ObservableCollection<Section> Sections { get; } = new();
 
         public event PropertyChangedEventHandler? PropertyChanged;
