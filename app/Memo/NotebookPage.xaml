@@ -3,66 +3,76 @@
     x:Class="Memo.NotebookPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:Memo">
+    xmlns:local="using:Memo"
+    RequestedTheme="Dark">
+
+    <Page.Resources>
+        <SolidColorBrush x:Key="BarBrush" Color="#1D1C20"/>
+        <SolidColorBrush x:Key="SidebarBrush" Color="#161618"/>
+        <SolidColorBrush x:Key="LineBrush" Color="#303034"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#8A8A90"/>
+
+        <!-- Sage selection state for both lists -->
+        <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="#6A8E72"/>
+        <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#1F2421"/>
+        <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#252B27"/>
+    </Page.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <!-- header: back button + notebook name -->
-            <RowDefinition Height="Auto"/>
-            <!-- section tabs -->
+            <RowDefinition Height="52"/>
             <RowDefinition Height="*"/>
-            <!-- canvas + page list -->
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="140"/>
+            <ColumnDefinition Width="200"/>
             <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="220"/>
         </Grid.ColumnDefinitions>
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Grid.ColumnSpan="2"
-                    Orientation="Horizontal" Spacing="8" Padding="8">
-            <Button Click="Back_Click">
-                <SymbolIcon Symbol="Back"/>
-            </Button>
-            <TextBlock x:Name="NotebookTitle"
-                       VerticalAlignment="Center"
-                       Style="{StaticResource SubtitleTextBlockStyle}"/>
-        </StackPanel>
+        <Border Grid.ColumnSpan="3" Background="{StaticResource BarBrush}"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal" Spacing="12" Padding="8,0">
+                <Button Click="Back_Click" Background="Transparent" BorderThickness="0">
+                    <SymbolIcon Symbol="Back"/>
+                </Button>
+                <TextBlock x:Name="NotebookTitle" VerticalAlignment="Center"
+                           FontSize="18" FontWeight="SemiBold"/>
+            </StackPanel>
+        </Border>
 
         <!-- Sections -->
-        <StackPanel Grid.Row="1" Grid.ColumnSpan="2"
-                    Orientation="Horizontal"
-                    Background="{ThemeResource SectionBarBackground}">
-            <ListView x:Name="SectionList"
-                      DisplayMemberPath="Name"
-                      SelectionChanged="SectionList_SelectionChanged">
-                <ListView.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal"/>
-                    </ItemsPanelTemplate>
-                </ListView.ItemsPanel>
-            </ListView>
-            <Button Content="+" Click="AddSection_Click"/>
-        </StackPanel>
-
-        <!-- Canvas -->
-        <local:NoteCanvas x:Name="NoteCanvasControl" Grid.Row="2" Grid.Column="0"/>
+        <Grid Grid.Row="1" Background="{StaticResource SidebarBrush}"
+              BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Padding="12,4,4,4">
+                <TextBlock Text="SECTIONS" VerticalAlignment="Center" FontSize="12"
+                           CharacterSpacing="80" Foreground="{StaticResource MutedBrush}"/>
+                <Button Content="+" Click="AddSection_Click" HorizontalAlignment="Right"
+                        Background="Transparent" BorderThickness="0"/>
+            </Grid>
+            <ListView x:Name="SectionList" Grid.Row="1" DisplayMemberPath="Name"
+                      SelectionChanged="SectionList_SelectionChanged"/>
+        </Grid>
 
         <!-- Pages -->
-        <Grid Grid.Row="2" Grid.Column="1"
-              Background="{ThemeResource PageListBackground}">
+        <Grid Grid.Row="1" Grid.Column="1" Background="{StaticResource SidebarBrush}"
+              BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <ListView x:Name="PageList"
-                      DisplayMemberPath="Title"
+            <ListView x:Name="PageList" DisplayMemberPath="Title"
                       SelectionChanged="PageList_SelectionChanged"/>
-            <Button Grid.Row="1" Content="+ Add page" Margin="8"
-                    HorizontalAlignment="Stretch"
-                    Style="{StaticResource AccentButtonStyle}"
-                    Click="AddPage_Click"/>
+            <Button Grid.Row="1" Content="+ New page" Margin="8" Click="AddPage_Click"
+                    HorizontalAlignment="Stretch" Background="Transparent" BorderThickness="0"
+                    Foreground="{StaticResource MutedBrush}"/>
         </Grid>
+
+        <!-- Canvas -->
+        <local:NoteCanvas x:Name="NoteCanvasControl" Grid.Row="1" Grid.Column="2"/>
     </Grid>
 </Page>
