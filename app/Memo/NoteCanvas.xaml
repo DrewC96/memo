@@ -12,8 +12,6 @@
                               PointerReleased="Canvas_PointerReleased"
                               PointerCaptureLost="Canvas_PointerReleased"
                               PointerWheelChanged="Canvas_PointerWheel"/>
-        <TextBlock x:Name="Label" Margin="12" IsHitTestVisible="False"
-                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Foreground="#8A8A90"/>
 
         <!-- Floating toolbar (pen draws; toggle to erase) -->
         <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="8" Padding="4"
@@ -24,9 +22,6 @@
                         <FontIcon Glyph="&#xE75C;"/>
                     </AppBarToggleButton.Icon>
                 </AppBarToggleButton>
-                <AppBarSeparator/>
-                <AppBarButton Icon="Undo" Label="Undo" LabelPosition="Collapsed" Width="44" IsEnabled="False"/>
-                <AppBarButton Icon="Redo" Label="Redo" LabelPosition="Collapsed" Width="44" IsEnabled="False"/>
             </StackPanel>
         </Border>
     </Grid>

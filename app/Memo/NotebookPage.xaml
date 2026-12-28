@@ -7,72 +7,207 @@
     RequestedTheme="Dark">
 
     <Page.Resources>
-        <SolidColorBrush x:Key="BarBrush" Color="#1D1C20"/>
         <SolidColorBrush x:Key="SidebarBrush" Color="#161618"/>
         <SolidColorBrush x:Key="LineBrush" Color="#303034"/>
         <SolidColorBrush x:Key="MutedBrush" Color="#8A8A90"/>
-
-        <!-- Sage selection state for both lists -->
         <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="#6A8E72"/>
         <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#1F2421"/>
         <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#252B27"/>
+        <Style x:Key="BarButton" TargetType="Button">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
     </Page.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="52"/>
+            <RowDefinition Height="48"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="140"/>
-            <ColumnDefinition Width="200"/>
+            <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Header -->
-        <Border Grid.ColumnSpan="3" Background="{StaticResource BarBrush}"
-                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
-            <StackPanel Orientation="Horizontal" Spacing="12" Padding="8,0">
-                <Button Click="Back_Click" Background="Transparent" BorderThickness="0">
-                    <SymbolIcon Symbol="Back"/>
+        <!-- Top bar (greyed-out buttons are not wired up yet) -->
+        <Grid x:Name="TopBar" Grid.ColumnSpan="2" SizeChanged="TopBar_SizeChanged" Padding="8,0,0,0" Background="#1D1C20"
+              BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+            <Grid.Resources>
+                <!-- No grey fill behind disabled buttons -->
+                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent"/>
+                <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent"/>
+            </Grid.Resources>
+            <StackPanel x:Name="LeftTools" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="Home" Click="Home_Click">
+                    <FontIcon Glyph="&#xE80F;" FontSize="18"/>
                 </Button>
-                <TextBlock x:Name="NotebookTitle" VerticalAlignment="Center"
-                           FontSize="18" FontWeight="SemiBold"/>
+                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="Undo" IsEnabled="False">
+                    <FontIcon Glyph="&#xE7A7;" FontSize="18"/>
+                </Button>
+                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="Redo" IsEnabled="False">
+                    <FontIcon Glyph="&#xE7A6;" FontSize="18"/>
+                </Button>
+                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="New window" IsEnabled="False">
+                    <FontIcon Glyph="&#xE8A7;" FontSize="18"/>
+                </Button>
             </StackPanel>
-        </Border>
+            <StackPanel x:Name="CenterTools" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Button Style="{StaticResource BarButton}" Content="T" FontWeight="SemiBold" FontSize="17" IsEnabled="False"/>
+                <Grid Background="#242628" CornerRadius="6">
+                    <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="Draw">
+                        <FontIcon Glyph="&#xE70F;" FontSize="18" Foreground="#6A8E72"/>
+                    </Button>
+                    <Border Width="24" Height="2" Margin="0,0,0,4" Background="#6A8E72" VerticalAlignment="Bottom"/>
+                </Grid>
+                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="Insert" IsEnabled="False">
+                    <FontIcon Glyph="&#xE710;" FontSize="18"/>
+                </Button>
+            </StackPanel>
+            <StackPanel x:Name="RightTools" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="Tutor" IsEnabled="False">
+                    <FontIcon Glyph="&#xE7BE;" FontSize="18"/>
+                </Button>
+                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="Search" IsEnabled="False">
+                    <FontIcon Glyph="&#xE721;" FontSize="18"/>
+                </Button>
+                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="Page settings" IsEnabled="False">
+                    <FontIcon Glyph="&#xE9E9;" FontSize="18"/>
+                </Button>
+                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="More" IsEnabled="False">
+                    <FontIcon Glyph="&#xE712;" FontSize="18"/>
+                </Button>
+                <Border Width="1" Height="28" Margin="8,0,4,0" Background="{StaticResource LineBrush}"/>
+            </StackPanel>
+        </Grid>
 
-        <!-- Sections -->
-        <Grid Grid.Row="1" Background="{StaticResource SidebarBrush}"
+        <Grid x:Name="Sidebar" Grid.Row="1" Width="340" Background="{StaticResource SidebarBrush}"
               BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="56"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <Grid Padding="12,4,4,4">
-                <TextBlock Text="SECTIONS" VerticalAlignment="Center" FontSize="12"
-                           CharacterSpacing="80" Foreground="{StaticResource MutedBrush}"/>
-                <Button Content="+" Click="AddSection_Click" HorizontalAlignment="Right"
-                        Background="Transparent" BorderThickness="0"/>
+
+            <!-- Header -->
+            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="ColorBar" Width="4" Margin="0,10"/>
+                    <Button Grid.Column="1" Background="Transparent" BorderThickness="0"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch" Padding="16,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="NotebookTitle" FontSize="18" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <FontIcon Grid.Column="1" Glyph="&#xE70D;" FontSize="12"/>
+                        </Grid>
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="NotebookMenu_Opening">
+                                <MenuFlyout.MenuFlyoutPresenterStyle>
+                                    <Style TargetType="MenuFlyoutPresenter">
+                                        <Setter Property="MinWidth" Value="320"/>
+                                        <Setter Property="Background" Value="#1D1C20"/>
+                                        <Setter Property="BorderBrush" Value="#303034"/>
+                                        <Setter Property="CornerRadius" Value="10"/>
+                                        <Setter Property="Padding" Value="4,8"/>
+                                    </Style>
+                                </MenuFlyout.MenuFlyoutPresenterStyle>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button Grid.Column="2" Content="«" FontSize="20" Margin="4,0,8,0"
+                            Click="ToggleSidebar_Click"
+                            Background="Transparent" BorderThickness="0"/>
+                </Grid>
+            </Border>
+
+            <!-- Split layout -->
+            <Grid x:Name="SplitView" Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ScrollViewer>
+                        <StackPanel>
+                            <ListView x:Name="SectionList" DisplayMemberPath="Name"
+                              SelectionChanged="SectionList_SelectionChanged"/>
+                            <Button Click="AddSection_Click" Margin="4,4,4,0" Padding="12,10"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    Background="Transparent" BorderThickness="0"
+                                    Foreground="{StaticResource MutedBrush}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE710;" FontSize="12"/>
+                                    <TextBlock Text="New section"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+                <Grid Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ScrollViewer>
+                        <StackPanel>
+                            <ListView x:Name="PageList" DisplayMemberPath="Title"
+                              SelectionChanged="PageList_SelectionChanged"/>
+                            <Button Click="AddPage_Click" Margin="4,4,4,0" Padding="12,10"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    Background="Transparent" BorderThickness="0"
+                                    Foreground="{StaticResource MutedBrush}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE710;" FontSize="12"/>
+                                    <TextBlock Text="New page"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </Grid>
-            <ListView x:Name="SectionList" Grid.Row="1" DisplayMemberPath="Name"
-                      SelectionChanged="SectionList_SelectionChanged"/>
+
+            <!-- Tree layout -->
+            <Grid x:Name="TreeViewPanel" Grid.Row="1" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <ScrollViewer>
+                    <StackPanel>
+                        <ListView x:Name="TreeList" IsItemClickEnabled="True" ItemClick="TreeList_ItemClick"/>
+                        <Button Click="AddSection_Click" Margin="4,4,4,0" Padding="12,10"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    Background="Transparent" BorderThickness="0"
+                                    Foreground="{StaticResource MutedBrush}">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE710;" FontSize="12"/>
+                                <TextBlock Text="New section"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
         </Grid>
 
-        <!-- Pages -->
-        <Grid Grid.Row="1" Grid.Column="1" Background="{StaticResource SidebarBrush}"
-              BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <ListView x:Name="PageList" DisplayMemberPath="Title"
-                      SelectionChanged="PageList_SelectionChanged"/>
-            <Button Grid.Row="1" Content="+ New page" Margin="8" Click="AddPage_Click"
-                    HorizontalAlignment="Stretch" Background="Transparent" BorderThickness="0"
-                    Foreground="{StaticResource MutedBrush}"/>
-        </Grid>
+        <local:NoteCanvas x:Name="NoteCanvasControl" Grid.Row="1" Grid.Column="1"/>
 
-        <!-- Canvas -->
-        <local:NoteCanvas x:Name="NoteCanvasControl" Grid.Row="1" Grid.Column="2"/>
+        <Button x:Name="ExpandButton" Grid.Row="1" Grid.Column="1" Content="»" FontSize="20" Margin="8"
+                HorizontalAlignment="Left" VerticalAlignment="Top"
+                Click="ToggleSidebar_Click" Visibility="Collapsed"/>
     </Grid>
 </Page>

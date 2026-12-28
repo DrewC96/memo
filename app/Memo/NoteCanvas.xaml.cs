@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Microsoft.Graphics.Canvas.Geometry;
 using Microsoft.Graphics.Canvas.UI.Xaml;
@@ -27,8 +28,8 @@ namespace Memo
         private List<InkPoint>? current;
         private Vector2 offset;
         private float zoom = 1f;
-        private uint? activeId;
-        private Vector2 lastTouch;
+        private uint? activeId; // the pen currently writing
+        private readonly Dictionary<uint, Vector2> touches = new();
 
         public NoteCanvas()
         {
@@ -37,9 +38,9 @@ namespace Memo
 
         public void ShowPage(NotePage? page)
         {
-            Label.Text = page?.Title ?? "No page selected";
             current = null;
             activeId = null;
+            touches.Clear();
             strokes = null;
             if (page is not null && !Pages.TryGetValue(page.Id, out strokes))
                 Pages[page.Id] = strokes = new();
@@ -51,43 +52,70 @@ namespace Memo
         private void Canvas_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
             var type = e.Pointer.PointerDeviceType;
-            // One pointer at a time; the pen takes over from a resting palm
-            if (strokes is null || (activeId is not null && type != PointerDeviceType.Pen)) return;
-            if (type == PointerDeviceType.Mouse) return;
+            if (strokes is null || type == PointerDeviceType.Mouse) return;
 
-            activeId = e.Pointer.PointerId;
-            Surface.CapturePointer(e.Pointer);
             var point = e.GetCurrentPoint(Surface);
-            lastTouch = ToVector(point);
-            current = null;
-
-            if (type == PointerDeviceType.Pen) HandlePen(point);
+            if (type == PointerDeviceType.Pen)
+            {
+                touches.Clear(); // the pen takes over from a resting palm
+                activeId = e.Pointer.PointerId;
+                current = null;
+                Surface.CapturePointer(e.Pointer);
+                HandlePen(point);
+            }
+            else if (activeId is null)
+            {
+                touches[e.Pointer.PointerId] = ToVector(point);
+                Surface.CapturePointer(e.Pointer);
+            }
         }
 
         private void Canvas_PointerMoved(object sender, PointerRoutedEventArgs e)
         {
-            if (e.Pointer.PointerId != activeId) return;
+            uint id = e.Pointer.PointerId;
 
-            if (e.Pointer.PointerDeviceType == PointerDeviceType.Pen)
+            if (id == activeId)
             {
                 // Intermediate points arrive newest first
                 var points = e.GetIntermediatePoints(Surface);
                 for (int i = points.Count - 1; i >= 0; i--) HandlePen(points[i]);
             }
-            else
+            else if (touches.ContainsKey(id))
             {
-                var position = ToVector(e.GetCurrentPoint(Surface));
-                offset += position - lastTouch;
-                lastTouch = position;
+                var (oldCenter, oldSpread) = MeasureTouches();
+                touches[id] = ToVector(e.GetCurrentPoint(Surface));
+                var (center, spread) = MeasureTouches();
+
+                // Two fingers: zoom by how far apart they moved
+                if (oldSpread > 0 && spread > 0) ZoomAt(oldCenter, spread / oldSpread);
+                offset += center - oldCenter; // drag with one or two fingers
                 Surface.Invalidate();
             }
         }
 
         private void Canvas_PointerReleased(object sender, PointerRoutedEventArgs e)
         {
+            touches.Remove(e.Pointer.PointerId);
             if (e.Pointer.PointerId != activeId) return;
             activeId = null;
             current = null;
+        }
+
+        // Midpoint of the first two fingers, and the distance between them
+        private (Vector2 Center, float Spread) MeasureTouches()
+        {
+            var fingers = touches.Values.Take(2).ToArray();
+            return fingers.Length == 2
+                ? ((fingers[0] + fingers[1]) / 2, Vector2.Distance(fingers[0], fingers[1]))
+                : (fingers[0], 0);
+        }
+
+        // Keeps the spot under "center" fixed while zooming
+        private void ZoomAt(Vector2 center, float factor)
+        {
+            var world = (center - offset) / zoom;
+            zoom = Math.Clamp(zoom * factor, 0.25f, 4f);
+            offset = center - world * zoom;
         }
 
         private void Canvas_PointerWheel(object sender, PointerRoutedEventArgs e)
@@ -97,11 +125,15 @@ namespace Memo
 
             if (e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Control))
             {
-                // Zoom around the cursor
-                var cursor = ToVector(point);
-                var world = (cursor - offset) / zoom;
-                zoom = Math.Clamp(zoom * (delta > 0 ? 1.1f : 1 / 1.1f), 0.25f, 4f);
-                offset = cursor - world * zoom;
+                ZoomAt(ToVector(point), delta > 0 ? 1.1f : 1 / 1.1f);
+            }
+            else if (point.Properties.IsHorizontalMouseWheel)
+            {
+                offset.X -= delta * 0.5f; // touchpad swipe or tilt wheel
+            }
+            else if (e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Shift))
+            {
+                offset.X += delta * 0.5f;
             }
             else offset.Y += delta * 0.5f;
 

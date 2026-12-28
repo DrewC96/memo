@@ -14,6 +14,7 @@ namespace Memo
 
             // Keep the minimize/maximize/close buttons readable on dark
             var titleBar = AppWindow.TitleBar;
+            titleBar.PreferredHeightOption = TitleBarHeightOption.Tall; // 48, same as our top bar
             titleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
             titleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
             titleBar.ButtonForegroundColor = Microsoft.UI.Colors.White;
