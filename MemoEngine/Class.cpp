@@ -21,6 +21,31 @@ namespace winrt::MemoEngine::implementation
 
     hstring Class::Hello()
     {
+        CreateDevice();
         return L"Hello from MemoEngine!"; 
     }
+
+    void Class::CreateDevice()
+    {
+        // Create a D3D11 device
+        D3D_FEATURE_LEVEL featureLevel;
+        HRESULT hr = D3D11CreateDevice(
+            nullptr,                                                   // Use default adapter
+            D3D_DRIVER_TYPE_HARDWARE,                                  // Use hardware driver
+            nullptr,                                                   // No software rasterizer
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT,                          // Flags
+            nullptr,                                                   // Feature levels (default)
+            0,                                                         // Number of feature levels
+            D3D11_SDK_VERSION,                                         // SDK version
+            m_device.put(),                                            // Output device pointer
+            &featureLevel,                                             // Output feature level
+            nullptr                                                    // Output immediate context (not needed)
+        );
+
+        if (FAILED(hr))
+        {
+            throw winrt::hresult_error(hr);
+        }
+    }
+
 }

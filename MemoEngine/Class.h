@@ -12,7 +12,12 @@ namespace winrt::MemoEngine::implementation
         void MyProperty(int32_t value);
 
         winrt::hstring Hello();
+        
+    private:
+        winrt::com_ptr<ID3D11Device> m_device;
+        void CreateDevice();
     };
+
 }
 
 namespace winrt::MemoEngine::factory_implementation
