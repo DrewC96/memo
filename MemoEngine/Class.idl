@@ -8,5 +8,10 @@ namespace MemoEngine
         String Hello();
         void AttachPanel(Microsoft.UI.Xaml.Controls.SwapChainPanel panel);
         void Resize(Single width, Single height, Single scale);
+        void Zoom(Single x, Single y, Single factor);
+        void PanBy(Single dx, Single dy);
+        void AddPoint(Single x, Single y, Single pressure);
+        void EndStroke();
+        void Render();
     }
 }
