@@ -21,7 +21,18 @@ namespace Memo
         public EngineCanvas()
         {
             InitializeComponent();
-            Panel.Loaded += (_, _) => engine.AttachPanel(Panel);
+            Panel.Loaded += (_, _) =>
+            {
+                engine.AttachPanel(Panel);
+                ResizeEngine();
+            };
+            Panel.SizeChanged += (_, _) => ResizeEngine();
+            Panel.CompositionScaleChanged += (_, _) => ResizeEngine();
         }
+
+        private void ResizeEngine() =>
+            engine.Resize((float)Panel.ActualWidth,
+                  (float)Panel.ActualHeight,
+                  Panel.CompositionScaleX);
     }
 }

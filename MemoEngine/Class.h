@@ -15,6 +15,9 @@ namespace winrt::MemoEngine::implementation
 
         // SwapChainPanel: the XAML control that displays the swap chain
         void AttachPanel(winrt::Microsoft::UI::Xaml::Controls::SwapChainPanel const& panel);
+
+        // Resize the swap chain and adjust the viewport
+        void Resize(float width, float height, float scale);
         
     private:
         // D3D11 device: lets C++ talk to the GPU

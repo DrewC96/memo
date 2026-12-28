@@ -99,4 +99,24 @@ namespace winrt::MemoEngine::implementation
         winrt::check_hresult(m_swapChain->Present(1, 0));
     }
 
+    void Class::Resize(float width, float height, float scale)
+    {
+        if (m_swapChain)
+        {
+            // Resize the swap chain buffers
+            winrt::check_hresult(m_swapChain->ResizeBuffers(
+                0, // Buffer count (0 means keep the existing count)
+                static_cast<UINT>(width * scale), // New width
+                static_cast<UINT>(height * scale), // New height
+                DXGI_FORMAT_UNKNOWN, // Keep the existing format
+                0 // Flags
+            ));
+
+            auto swapChain2 = m_swapChain.as<IDXGISwapChain2>();
+            DXGI_MATRIX_3X2_F matrix{};
+
+            Render(); // Render after resizing
+        }
+    }
+
 }
