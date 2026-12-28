@@ -73,6 +73,11 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
+    <Page Update="EngineCanvas.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+  <ItemGroup>
     <Page Update="NotebookPage.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>

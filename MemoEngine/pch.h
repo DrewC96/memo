@@ -4,6 +4,9 @@
 #include <restrictederrorinfo.h>
 #include <hstring.h>
 #include <d3d11.h>
+#include <dxgi1_3.h>
+#include <winrt/Microsoft.UI.Xaml.Controls.h>
+#include <microsoft.ui.xaml.media.dxinterop.h>
 
 // Undefine GetCurrentTime macro to prevent
 // conflict with Storyboard::GetCurrentTime

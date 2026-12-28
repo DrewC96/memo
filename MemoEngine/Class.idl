@@ -6,5 +6,6 @@ namespace MemoEngine
         Class();
         Int32 MyProperty;
         String Hello();
+        void AttachPanel(Microsoft.UI.Xaml.Controls.SwapChainPanel panel);
     }
 }

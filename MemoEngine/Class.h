@@ -12,10 +12,19 @@ namespace winrt::MemoEngine::implementation
         void MyProperty(int32_t value);
 
         winrt::hstring Hello();
+
+        // SwapChainPanel: the XAML control that displays the swap chain
+        void AttachPanel(winrt::Microsoft::UI::Xaml::Controls::SwapChainPanel const& panel);
         
     private:
+        // D3D11 device: lets C++ talk to the GPU
         winrt::com_ptr<ID3D11Device> m_device;
         void CreateDevice();
+
+        // Swap chain: manages the buffers that are displayed on the screen
+        winrt::com_ptr<IDXGISwapChain1> m_swapChain;
+        void CreateSwapChain();
+
     };
 
 }
