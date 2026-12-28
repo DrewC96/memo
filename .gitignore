@@ -10,6 +10,15 @@ vcpkg_installed/
 app/**/bin/
 app/**/obj/
 
+# MemoEngine
+x64/
+bin/
+obj/
+packages/
+*.pch
+*.pdb
+Generated Files/
+
 # Python / ML
 ml/.venv/
 __pycache__/

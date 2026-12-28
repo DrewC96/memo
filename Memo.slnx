@@ -10,4 +10,5 @@
     <Platform Solution="*|x86" Project="x86" />
     <Deploy />
   </Project>
+  <Project Path="MemoEngine/MemoEngine.vcxproj" Id="31968b71-7c3c-4adc-a82a-de0f72deb568" />
 </Solution>
