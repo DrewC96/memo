@@ -204,7 +204,7 @@
             </Grid>
         </Grid>
 
-        <local:NoteCanvas x:Name="NoteCanvasControl" Grid.Row="1" Grid.Column="1"/>
+        <local:EngineCanvas x:Name="NoteCanvasControl" Grid.Row="1" Grid.Column="1"/>
 
         <Button x:Name="ExpandButton" Grid.Row="1" Grid.Column="1" Content="»" FontSize="20" Margin="8"
                 HorizontalAlignment="Left" VerticalAlignment="Top"

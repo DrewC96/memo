@@ -25,6 +25,10 @@ namespace winrt::MemoEngine::implementation
         winrt::com_ptr<IDXGISwapChain1> m_swapChain;
         void CreateSwapChain();
 
+        // D3D11 device context: lets C++ issue rendering commands to the GPU
+        winrt::com_ptr<ID3D11DeviceContext> m_context;
+        void Render();
+
     };
 
 }

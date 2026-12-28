@@ -21,15 +21,14 @@ namespace winrt::MemoEngine::implementation
 
     hstring Class::Hello()
     {
-        CreateDevice();
-        return L"Hello from MemoEngine!"; 
+        return L"Hello from MemoEngine!";
     }
 
     void Class::CreateDevice()
     {
         // Create a D3D11 device
         D3D_FEATURE_LEVEL featureLevel;
-        HRESULT hr = D3D11CreateDevice(
+        winrt::check_hresult(D3D11CreateDevice(
             nullptr,                                                   // Use default adapter
             D3D_DRIVER_TYPE_HARDWARE,                                  // Use hardware driver
             nullptr,                                                   // No software rasterizer
@@ -39,24 +38,15 @@ namespace winrt::MemoEngine::implementation
             D3D11_SDK_VERSION,                                         // SDK version
             m_device.put(),                                            // Output device pointer
             &featureLevel,                                             // Output feature level
-            nullptr                                                    // Output immediate context (not needed)
-        );
-
-        if (FAILED(hr))
-        {
-            throw winrt::hresult_error(hr);
-        }
+            m_context.put()                                            // Output immediate context
+        ));
     }
 
     void Class::CreateSwapChain()
     {
         // Create a DXGI factory
         winrt::com_ptr<IDXGIFactory2> factory;
-        HRESULT hr = CreateDXGIFactory2(0, IID_PPV_ARGS(factory.put()));
-        if (FAILED(hr))
-        {
-            throw winrt::hresult_error(hr);
-        }
+        winrt::check_hresult(CreateDXGIFactory2(0, IID_PPV_ARGS(factory.put())));
         // Describe the swap chain
         DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
         swapChainDesc.Width = 800; // Set the desired width
@@ -72,16 +62,12 @@ namespace winrt::MemoEngine::implementation
         swapChainDesc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
         swapChainDesc.Flags = 0;
         // Create the swap chain
-        hr = factory->CreateSwapChainForComposition(
+        winrt::check_hresult(factory->CreateSwapChainForComposition(
             m_device.get(),          // The D3D11 device
             &swapChainDesc,         // Swap chain description
             nullptr,                 // Output restrict (optional)
             m_swapChain.put()       // Output swap chain pointer
-        );
-        if (FAILED(hr))
-        {
-            throw winrt::hresult_error(hr);
-        }
+        ));
     }
 
     void Class::AttachPanel(winrt::Microsoft::UI::Xaml::Controls::SwapChainPanel const& panel)
@@ -96,6 +82,21 @@ namespace winrt::MemoEngine::implementation
         auto panelNative = panel.as<ISwapChainPanelNative>();
         // Set the swap chain on the SwapChainPanel
         winrt::check_hresult(panelNative->SetSwapChain(m_swapChain.get()));
+
+        Render(); // Render the first frame
+    }
+
+    void Class::Render()
+    {
+        // Clear the render target to a solid color (e.g., Cornflower Blue)
+        winrt::com_ptr<ID3D11Texture2D> backBuffer;
+        winrt::check_hresult(m_swapChain->GetBuffer(0, IID_PPV_ARGS(backBuffer.put())));
+        winrt::com_ptr<ID3D11RenderTargetView> rtv;
+        winrt::check_hresult(m_device->CreateRenderTargetView(backBuffer.get(), nullptr, rtv.put()));
+        float clearColor[4] = { 0.392f, 0.584f, 0.929f, 1.0f }; // Cornflower Blue
+        m_context->ClearRenderTargetView(rtv.get(), clearColor);
+        // Present the swap chain
+        winrt::check_hresult(m_swapChain->Present(1, 0));
     }
 
 }

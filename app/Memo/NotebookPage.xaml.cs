@@ -274,7 +274,7 @@ namespace Memo
 
         private void PageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            NoteCanvasControl.ShowPage(PageList.SelectedItem as NotePage);
+            // NoteCanvasControl.ShowPage(PageList.SelectedItem as NotePage);
         }
     }
 }
