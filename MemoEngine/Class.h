@@ -66,6 +66,7 @@ namespace winrt::MemoEngine::implementation
         std::vector<Stroke> m_strokes;
         winrt::com_ptr<ID2D1SolidColorBrush> m_inkBrush;
         bool m_drawing = false;
+        winrt::com_ptr<ID2D1StrokeStyle1> m_roundStyle;
     };
 }
 

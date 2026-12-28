@@ -54,6 +54,9 @@ namespace winrt::MemoEngine::implementation
             D2D1::ColorF(0x30343E), m_dotBrush.put()));
         winrt::check_hresult(m_d2dContext->CreateSolidColorBrush(
             D2D1::ColorF(0xFFFFFF), m_inkBrush.put()));
+        winrt::check_hresult(m_d2dFactory->CreateStrokeStyle(
+            D2D1::StrokeStyleProperties1(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND),
+            nullptr, 0, m_roundStyle.put()));
     }
 
     void Class::CreateSwapChain()
@@ -144,7 +147,8 @@ namespace winrt::MemoEngine::implementation
                     D2D1::Point2F(p1.x, p1.y),
                     D2D1::Point2F(p2.x, p2.y),
                     m_inkBrush.get(),
-                    width);
+                    width,
+                    m_roundStyle.get());
             }
         }
 
@@ -189,7 +193,6 @@ namespace winrt::MemoEngine::implementation
         m_offsetX = (m_offsetX - x) * ratio + x;
         m_offsetY = (m_offsetY - y) * ratio + y;
         m_zoom = newZoom;
-        Render();
     }
 
     void Class::PanBy(float dx, float dy)
@@ -197,7 +200,6 @@ namespace winrt::MemoEngine::implementation
         if (!m_swapChain) return;
         m_offsetX += dx;
         m_offsetY += dy;
-        Render();
     }
 
     void Class::AddPoint(float x, float y, float pressure)

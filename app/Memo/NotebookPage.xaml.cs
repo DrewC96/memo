@@ -8,6 +8,8 @@ using Microsoft.UI.Xaml.Navigation;
 using Windows.Foundation;
 using Windows.Graphics;
 using Windows.System;
+using System.Linq;
+using System.Numerics;
 
 namespace Memo
 {
@@ -22,12 +24,13 @@ namespace Memo
 
         private readonly HashSet<Section> closedSections = new();
         private Notebook? notebook;
-
+        private static readonly MemoEngine.Class engine = new();
+        private bool needsRender;
         public NotebookPage()
         {
             this.InitializeComponent();
 
-            var engine = new MemoEngine.Class();
+            engine.AttachPanel(InkPanel);
             System.Diagnostics.Debug.WriteLine(engine.Hello());
 
             // Ctrl + \  (220 is the backslash key)
@@ -43,9 +46,17 @@ namespace Memo
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += OnFrame;
             base.OnNavigatedTo(e);
             Load((Notebook)e.Parameter);
             ApplySidebar();
+        }
+
+        private void OnFrame(object? sender, object e)
+        {
+            if (!needsRender) return;
+            needsRender = false;
+            engine.Render();
         }
 
         private void Load(Notebook next)
@@ -105,6 +116,7 @@ namespace Memo
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnFrame;
             if (XamlRoot is not null)
                 InputNonClientPointerSource
                     .GetForWindowId(XamlRoot.ContentIslandEnvironment.AppWindowId)
@@ -276,5 +288,104 @@ namespace Memo
         {
             // NoteCanvasControl.ShowPage(PageList.SelectedItem as NotePage);
         }
+
+        // ---- Canvas ----
+        private uint? penId;
+        private readonly Dictionary<uint, Vector2> touches = new();
+
+        private void InkPanel_SizeChanged(object sender, SizeChangedEventArgs e) => ResizeEngine();
+        private void InkPanel_ScaleChanged(SwapChainPanel sender, object args) => ResizeEngine();
+
+        private void ResizeEngine() =>
+            engine.Resize((float)InkPanel.ActualWidth, (float)InkPanel.ActualHeight,
+                          InkPanel.CompositionScaleX);
+
+        private void Canvas_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            var type = e.Pointer.PointerDeviceType;
+            if (type == PointerDeviceType.Mouse) return;
+
+            var point = e.GetCurrentPoint(InkPanel);
+            if (type == PointerDeviceType.Pen)
+            {
+                touches.Clear(); // palm rejection
+                penId = e.Pointer.PointerId;
+                AddInk(point);
+                needsRender = true;
+            }
+            else if (penId is null)
+            {
+                touches[e.Pointer.PointerId] = ToVector(point);
+            }
+            InkPanel.CapturePointer(e.Pointer);
+        }
+
+        private void Canvas_PointerMoved(object sender, PointerRoutedEventArgs e)
+        {
+            uint id = e.Pointer.PointerId;
+            if (id == penId)
+            {
+                var points = e.GetIntermediatePoints(InkPanel);
+                for (int i = points.Count - 1; i >= 0; i--) AddInk(points[i]);
+                needsRender = true;
+            }
+            else if (touches.ContainsKey(id))
+            {
+                var (oldCenter, oldSpread) = MeasureTouches();
+                touches[id] = ToVector(e.GetCurrentPoint(InkPanel));
+                var (center, spread) = MeasureTouches();
+
+                if (oldSpread > 0 && spread > 0)
+                    engine.Zoom(oldCenter.X, oldCenter.Y, spread / oldSpread);
+                engine.PanBy(center.X - oldCenter.X, center.Y - oldCenter.Y);
+                needsRender = true;
+            }
+        }
+
+        private void Canvas_PointerReleased(object sender, PointerRoutedEventArgs e)
+        {
+            touches.Remove(e.Pointer.PointerId);
+            if (e.Pointer.PointerId != penId) return;
+            penId = null;
+            engine.EndStroke();
+        }
+
+        private void Canvas_PointerWheel(object sender, PointerRoutedEventArgs e)
+        {
+            var point = e.GetCurrentPoint(InkPanel);
+            var pos = ToVector(point);
+            int delta = point.Properties.MouseWheelDelta;
+
+            if (e.KeyModifiers.HasFlag(VirtualKeyModifiers.Control))
+                engine.Zoom(pos.X, pos.Y, MathF.Pow(1.1f, delta / 120f));
+            else if (point.Properties.IsHorizontalMouseWheel)
+                engine.PanBy(-delta * 0.5f, 0);
+            else if (e.KeyModifiers.HasFlag(VirtualKeyModifiers.Shift))
+                engine.PanBy(delta * 0.5f, 0);
+            else
+                engine.PanBy(0, delta * 0.5f);
+
+            needsRender = true;
+            e.Handled = true;
+        }
+
+        private void AddInk(PointerPoint point)
+        {
+            // Eraser isn't in C++ yet, so ignore the eraser end
+            if (!point.IsInContact || point.Properties.IsEraser) return;
+            engine.AddPoint((float)point.Position.X, (float)point.Position.Y,
+                            point.Properties.Pressure);
+        }
+
+        private (Vector2 Center, float Spread) MeasureTouches()
+        {
+            var f = touches.Values.Take(2).ToArray();
+            return f.Length == 2
+                ? ((f[0] + f[1]) / 2, Vector2.Distance(f[0], f[1]))
+                : (f[0], 0);
+        }
+
+        private static Vector2 ToVector(PointerPoint p) =>
+            new((float)p.Position.X, (float)p.Position.Y);
     }
 }

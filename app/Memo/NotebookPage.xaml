@@ -204,7 +204,14 @@
             </Grid>
         </Grid>
 
-        <local:EngineCanvas x:Name="NoteCanvasControl" Grid.Row="1" Grid.Column="1"/>
+        <SwapChainPanel x:Name="InkPanel" Grid.Row="1" Grid.Column="1"
+                SizeChanged="InkPanel_SizeChanged"
+                CompositionScaleChanged="InkPanel_ScaleChanged"
+                PointerPressed="Canvas_PointerPressed"
+                PointerMoved="Canvas_PointerMoved"
+                PointerReleased="Canvas_PointerReleased"
+                PointerCaptureLost="Canvas_PointerReleased"
+                PointerWheelChanged="Canvas_PointerWheel"/>
 
         <Button x:Name="ExpandButton" Grid.Row="1" Grid.Column="1" Content="»" FontSize="20" Margin="8"
                 HorizontalAlignment="Left" VerticalAlignment="Top"
