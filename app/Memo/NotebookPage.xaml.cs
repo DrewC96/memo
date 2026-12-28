@@ -27,6 +27,9 @@ namespace Memo
         {
             this.InitializeComponent();
 
+            var engine = new MemoEngine.Class();
+            System.Diagnostics.Debug.WriteLine(engine.Hello());
+
             // Ctrl + \  (220 is the backslash key)
             var shortcut = new KeyboardAccelerator
             {
