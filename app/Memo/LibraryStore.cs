@@ -7,11 +7,10 @@ namespace Memo
 {
     public static class LibraryStore
     {
-        public static ObservableCollection<Notebook> Notebooks { get; } = Load();
         private static readonly string Root = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Memo");
         private static readonly string LibraryPath = Path.Combine(Root, "library.json");
-
+        public static ObservableCollection<Notebook> Notebooks { get; } = Load();
         public static void Save(ObservableCollection<Notebook> notebooks)
         {
             Directory.CreateDirectory(Root);

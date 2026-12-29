@@ -10,6 +10,7 @@
 #include <type_traits>
 
 #pragma comment(lib, "d2d1.lib")
+#pragma comment(lib, "winsqlite3.lib")
 
 namespace winrt::MemoEngine::implementation
 {
@@ -499,6 +500,7 @@ namespace winrt::MemoEngine::implementation
     {
         ClearSelection();
         m_drawing = false;
+        LoadPage(pageId);
         m_currentPage = pageId;
         Render();
     }
@@ -507,5 +509,77 @@ namespace winrt::MemoEngine::implementation
     {
         m_penColor = color;
         m_highlighter = highlighter;
+    }
+
+    void Class::OpenNotebook(winrt::hstring const& path)
+    {
+        CloseNotebook();
+
+        auto file = winrt::to_string(path);
+        char const* sql =
+            "CREATE TABLE IF NOT EXISTS pages (id TEXT PRIMARY KEY, strokes BLOB NOT NULL);";
+
+        if (sqlite3_open(file.c_str(), &m_db) != SQLITE_OK ||
+            sqlite3_exec(m_db, sql, nullptr, nullptr, nullptr) != SQLITE_OK)
+        {
+            CloseNotebook();
+            throw winrt::hresult_error(E_FAIL, L"Could not open notebook");
+        }
+    }
+
+    void Class::CloseNotebook()
+    {
+        sqlite3_close(m_db);   // safe when m_db is null
+        m_db = nullptr;
+    }
+
+    void Class::SavePage(winrt::hstring const& pageId)
+    {
+        if (!m_db) throw winrt::hresult_error(E_FAIL, L"No notebook is open");
+
+        auto id = winrt::to_string(pageId);
+        auto bytes = Serialize(m_pages[pageId]);
+
+        sqlite3_stmt* stmt{};
+        if (sqlite3_prepare_v2(m_db, "INSERT OR REPLACE INTO pages VALUES (?, ?);",
+            -1, &stmt, nullptr) != SQLITE_OK)
+            throw winrt::hresult_error(E_FAIL, L"Could not prepare save");
+
+        bool ok =
+            sqlite3_bind_text(stmt, 1, id.c_str(), -1, SQLITE_TRANSIENT) == SQLITE_OK &&
+            sqlite3_bind_blob(stmt, 2, bytes.data(), static_cast<int>(bytes.size()),
+                SQLITE_TRANSIENT) == SQLITE_OK &&
+            sqlite3_step(stmt) == SQLITE_DONE;
+
+        sqlite3_finalize(stmt);   // runs whether or not the save worked
+        if (!ok) throw winrt::hresult_error(E_FAIL, L"Could not save page");
+    }
+
+    void Class::LoadPage(winrt::hstring const& pageId)
+    {
+        if (!m_db) return;
+
+        sqlite3_stmt* stmt{};
+        if (sqlite3_prepare_v2(m_db, "SELECT strokes FROM pages WHERE id = ?;",
+            -1, &stmt, nullptr) != SQLITE_OK)
+            throw winrt::hresult_error(E_FAIL, L"Could not prepare load");
+
+        auto id = winrt::to_string(pageId);
+        int result = sqlite3_bind_text(stmt, 1, id.c_str(), -1, SQLITE_TRANSIENT);
+        if (result == SQLITE_OK) result = sqlite3_step(stmt);
+
+        std::vector<uint8_t> bytes;
+        if (result == SQLITE_ROW)
+        {
+            auto data = static_cast<uint8_t const*>(sqlite3_column_blob(stmt, 0));
+            int size = sqlite3_column_bytes(stmt, 0);
+            if (data) bytes.assign(data, data + size);
+        }
+        sqlite3_finalize(stmt);   // bytes is our own copy, so this is safe
+
+        if (result == SQLITE_ROW)
+            m_pages[pageId] = Deserialize(bytes);
+        else if (result != SQLITE_DONE)   // SQLITE_DONE means a new page
+            throw winrt::hresult_error(E_FAIL, L"Could not load page");
     }
 }

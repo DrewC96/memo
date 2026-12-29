@@ -5,6 +5,7 @@
 #include <dxgi1_3.h>
 #include <vector>
 #include <unordered_map>
+#include <winsqlite/winsqlite3.h>
 
 namespace winrt::MemoEngine::implementation
 {
@@ -64,6 +65,12 @@ namespace winrt::MemoEngine::implementation
         // Render the strokes to the swap chain
         void Render();
 
+        void OpenNotebook(winrt::hstring const& path);
+        void CloseNotebook();
+        void SavePage(winrt::hstring const& pageId);
+
+
+
     private:
         void CreateDevice();
         void CreateD2DResources();
@@ -103,6 +110,11 @@ namespace winrt::MemoEngine::implementation
         bool m_moving{ false };
         D2D1_POINT_2F m_lastMove{};
         bool InSelection(float x, float y);
+
+        // Database handler for SQLite
+        sqlite3* m_db{ nullptr };
+
+        void LoadPage(winrt::hstring const& pageId);
     };
 }
 

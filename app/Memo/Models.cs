@@ -6,19 +6,22 @@ namespace Memo
 {
     public class NotePage
     {
-        public Guid Id { get; } = Guid.NewGuid();
+        public Guid Id { get; set; } = Guid.NewGuid();
+
         public string Title { get; set; } = "Untitled page";
         public DateTime LastModified { get; set; } = DateTime.Now;
     }
 
     public class Section
     {
+        public Guid Id { get; set; } = Guid.NewGuid();
         public string Name { get; set; } = "New Section";
-        public ObservableCollection<NotePage> Pages { get; } = new();
+        public ObservableCollection<NotePage> Pages { get; set; } = new();
     }
 
     public class Notebook : INotifyPropertyChanged
     {
+        public Guid Id { get; set; } = Guid.NewGuid();
         private string _name = "New Notebook";
 
         public string Name
@@ -45,7 +48,7 @@ namespace Memo
             }
         }
 
-        public ObservableCollection<Section> Sections { get; } = new();
+        public ObservableCollection<Section> Sections { get; set;  } = new();
 
         public event PropertyChangedEventHandler? PropertyChanged;
     }

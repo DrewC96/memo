@@ -20,6 +20,8 @@ namespace Memo
             titleBar.ButtonForegroundColor = Microsoft.UI.Colors.White;
 
             RootFrame.Navigate(typeof(HomePage));
+            Closed += (_, _) => NotebookPage.CloseEngine();
+            Closed += (_, _) => LibraryStore.Save(LibraryStore.Notebooks);
         }
     }
 }

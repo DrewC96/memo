@@ -161,7 +161,7 @@ namespace Memo
 
         public static class AppData
         {
-            public static ObservableCollection<Notebook> Notebooks { get; } = new();
+            public static ObservableCollection<Notebook> Notebooks => LibraryStore.Notebooks;
         }
     }
 }

@@ -28,11 +28,21 @@ namespace Memo
         private Notebook? notebook;
         private static readonly MemoEngine.Class engine = new();
         private bool needsRender;
+        private string? currentPageId;
+
+        public static void CloseEngine() => engine.CloseNotebook();
+
+        private void SaveCurrentPage()
+        {
+            if (currentPageId is not null) engine.SavePage(currentPageId);
+        }
         public NotebookPage()
         {
             this.InitializeComponent();
 
             engine.AttachPanel(InkPanel);
+            engine.OpenNotebook(System.IO.Path.Combine(
+                Windows.Storage.ApplicationData.Current.LocalFolder.Path, "test.db"));
             BuildToolTray();
             System.Diagnostics.Debug.WriteLine(engine.Hello());
 
@@ -293,8 +303,9 @@ namespace Memo
         {
             if (PageList.SelectedItem is NotePage page)
             {
-                engine.SetPage(page.Id.ToString());
-                needsRender = true;
+                currentPageId = page.Id.ToString();
+                engine.SetPage(currentPageId);
+                LibraryStore.Save(LibraryStore.Notebooks);
             }
         }
 
@@ -358,6 +369,7 @@ namespace Memo
             penId = null;
             engine.EndStroke();
             engine.LassoEnd();
+            SaveCurrentPage();
             needsRender = true;
         }
 
@@ -518,6 +530,7 @@ namespace Memo
         private void DeleteSelected_Click(object sender, RoutedEventArgs e)
         {
             engine.DeleteSelected();
+            SaveCurrentPage();
             needsRender = true;
         }
 

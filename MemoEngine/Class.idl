@@ -21,5 +21,8 @@ namespace MemoEngine
         void DeleteSelected();
         Windows.Foundation.Rect SelectionBounds();
         void ClearSelection();
+        void OpenNotebook(String path);
+        void SavePage(String pageId);
+        void CloseNotebook();
     }
 }
