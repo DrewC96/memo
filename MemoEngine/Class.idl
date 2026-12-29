@@ -13,5 +13,10 @@ namespace MemoEngine
         void AddPoint(Single x, Single y, Single pressure);
         void EndStroke();
         void Render();
+        void SetPage(String pageId);
+        void EraseAt(Single x, Single y);
+        void SetPen(UInt32 color, Boolean highlighter);
+        void LassoPoint(Single x, Single y);
+        void LassoEnd();
     }
 }

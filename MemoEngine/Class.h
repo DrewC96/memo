@@ -4,6 +4,7 @@
 #include <d2d1_1.h>
 #include <dxgi1_3.h>
 #include <vector>
+#include <unordered_map>
 
 namespace winrt::MemoEngine::implementation
 {
@@ -29,11 +30,22 @@ namespace winrt::MemoEngine::implementation
 
         // Define a simple structure to represent a point in the ink stroke, including its position and pressure.
         struct InkPoint { float x, y, pressure; };
-        using Stroke = std::vector<InkPoint>;
+        struct Stroke { uint32_t color; bool highlighter; std::vector<InkPoint> points; bool selected{ false }; };
 
         // Add a point to the current stroke, starting a new stroke if necessary
         void AddPoint(float x, float y, float pressure);
         void EndStroke();
+        void SetPage(winrt::hstring const& pageId);
+
+        // Lasso selection
+        void LassoPoint(float x, float y);
+        void LassoEnd();
+
+        // Erase strokes near the given point (x, y) in pixels
+        void EraseAt(float x, float y);
+        
+        // Set the color of the pen for subsequent strokes
+        void SetPen(uint32_t color, bool highlighter);
 
         // Render the strokes to the swap chain
         void Render();
@@ -63,10 +75,16 @@ namespace winrt::MemoEngine::implementation
         float m_scale = 1.0f;
 
         // Ink strokes
-        std::vector<Stroke> m_strokes;
+        std::unordered_map<winrt::hstring, std::vector<Stroke>> m_pages;
+        winrt::hstring m_currentPage;
         winrt::com_ptr<ID2D1SolidColorBrush> m_inkBrush;
         bool m_drawing = false;
         winrt::com_ptr<ID2D1StrokeStyle1> m_roundStyle;
+        uint32_t m_penColor{ 0xFFFFFF };
+        bool m_highlighter{ false };
+
+        // Lasso selection
+        std::vector<D2D1_POINT_2F> m_lasso;
     };
 }
 

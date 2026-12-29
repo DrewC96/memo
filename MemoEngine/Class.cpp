@@ -25,6 +25,19 @@ namespace winrt::MemoEngine::implementation
         return L"Hello from MemoEngine!";
     }
 
+    static bool PointInPolygon(float x, float y, std::vector<D2D1_POINT_2F> const& poly)
+    {
+        bool inside = false;
+        for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++)
+        {
+            auto a = poly[i], b = poly[j];
+            if ((a.y > y) != (b.y > y) &&
+                x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)
+                inside = !inside;
+        }
+        return inside;
+    }
+
     void Class::CreateDevice()
     {
         D3D_FEATURE_LEVEL featureLevel;
@@ -134,15 +147,34 @@ namespace winrt::MemoEngine::implementation
             D2D1::Matrix3x2F::Scale(m_zoom, m_zoom) *
             D2D1::Matrix3x2F::Translation(m_offsetX, m_offsetY));
 
-        for (const auto& stroke : m_strokes)
+        for (const auto& stroke : m_pages[m_currentPage])
         {
-            if (stroke.size() < 2) continue;
-            for (size_t i = 1; i < stroke.size(); ++i)
+            if (stroke.points.size() < 2) continue;
+
+            if (stroke.selected)
             {
-                const auto& p1 = stroke[i - 1];
-                const auto& p2 = stroke[i];
+                m_inkBrush->SetColor(D2D1::ColorF(0x6A8E72));
+                float extra = stroke.highlighter ? 24.0f : 8.0f;
+                for (size_t i = 1; i < stroke.points.size(); ++i)
+                    m_d2dContext->DrawLine(
+                        D2D1::Point2F(stroke.points[i - 1].x, stroke.points[i - 1].y),
+                        D2D1::Point2F(stroke.points[i].x, stroke.points[i].y),
+                        m_inkBrush.get(), extra, m_roundStyle.get());
+            }
+
+            m_inkBrush->SetColor(D2D1::ColorF(stroke.color));
+
+            if (stroke.highlighter)
+                m_d2dContext->PushLayer(D2D1::LayerParameters1(
+                    D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+                    D2D1::IdentityMatrix(), 0.4f), nullptr);
+
+            for (size_t i = 1; i < stroke.points.size(); ++i)
+            {
+                const auto& p1 = stroke.points[i - 1];
+                const auto& p2 = stroke.points[i];
                 float pressure = (p1.pressure + p2.pressure) / 2.0f;
-                float width = 1.0f + 3.0f * pressure;
+                float width = stroke.highlighter ? 18.0f : 1.0f + 3.0f * pressure;
                 m_d2dContext->DrawLine(
                     D2D1::Point2F(p1.x, p1.y),
                     D2D1::Point2F(p2.x, p2.y),
@@ -150,7 +182,13 @@ namespace winrt::MemoEngine::implementation
                     width,
                     m_roundStyle.get());
             }
+
+            if (stroke.highlighter) m_d2dContext->PopLayer();
         }
+
+        m_inkBrush->SetColor(D2D1::ColorF(0x8A8A90));
+        for (size_t i = 1; i < m_lasso.size(); ++i)
+            m_d2dContext->DrawLine(m_lasso[i - 1], m_lasso[i], m_inkBrush.get(), 1.0f / m_zoom);
 
         m_d2dContext->SetTransform(D2D1::Matrix3x2F::Identity());
 
@@ -207,16 +245,89 @@ namespace winrt::MemoEngine::implementation
         float pageX = (x - m_offsetX) / m_zoom;
         float pageY = (y - m_offsetY) / m_zoom;
 
+        auto& strokes = m_pages[m_currentPage];
         if (!m_drawing)
         {
-            m_strokes.emplace_back(); // Start a new stroke
+            strokes.push_back({ m_penColor, m_highlighter,{} });
             m_drawing = true;
         }
-        m_strokes.back().push_back({ pageX, pageY, pressure });
+        strokes.back().points.push_back({ pageX, pageY, pressure });
     }
 
     void Class::EndStroke()
     {
         m_drawing = false;
+    }
+
+    void Class::EraseAt(float x, float y)
+    {
+        float pageX = (x - m_offsetX) / m_zoom;
+        float pageY = (y - m_offsetY) / m_zoom;
+        float eraseRadius = 10.0f / m_zoom;
+        auto& strokes = m_pages[m_currentPage];
+        for (auto it = strokes.begin(); it != strokes.end(); )
+        {
+            bool erased = false;
+            for (const auto& point : it->points)
+            {
+                float dx = point.x - pageX;
+                float dy = point.y - pageY;
+                if (dx * dx + dy * dy <= eraseRadius * eraseRadius)
+                {
+                    erased = true;
+                    break;
+                }
+            }
+            if (erased)
+            {
+                it = strokes.erase(it); // Remove the stroke if any point is within the erase radius
+            }
+            else
+            {
+                ++it;
+            }
+        }
+    }
+
+    void Class::LassoPoint(float x, float y)
+    {
+        float pageX = (x - m_offsetX) / m_zoom;
+        float pageY = (y - m_offsetY) / m_zoom;
+        m_lasso.push_back(D2D1::Point2F(pageX, pageY));
+    }
+
+    void Class::LassoEnd()
+    {
+        if (m_lasso.size() < 3)
+        {
+            for (auto& stroke : m_pages[m_currentPage]) stroke.selected = false;
+            m_lasso.clear();
+            return;
+        }
+        auto& strokes = m_pages[m_currentPage];
+        for (auto& stroke : strokes)
+        {
+            size_t count = 0;
+            for (const auto& point : stroke.points)
+            {
+                if (PointInPolygon(point.x, point.y, m_lasso))
+                    ++count;
+            }
+            stroke.selected = count * 2 > stroke.points.size(); // more than half
+        }
+        m_lasso.clear();
+    }
+
+    void Class::SetPage(winrt::hstring const& pageId)
+    {
+        m_drawing = false;
+        m_currentPage = pageId;
+        Render();
+    }
+
+    void Class::SetPen(uint32_t color, bool highlighter)
+    {
+        m_penColor = color;
+        m_highlighter = highlighter;
     }
 }

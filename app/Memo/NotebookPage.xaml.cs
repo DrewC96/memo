@@ -10,6 +10,7 @@ using Windows.Graphics;
 using Windows.System;
 using System.Linq;
 using System.Numerics;
+using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Memo
 {
@@ -21,7 +22,8 @@ namespace Memo
         // Static so the choice carries over between notebooks
         private static bool treeLayout;
         private static bool sidebarCollapsed;
-
+        private bool eraserSelected;
+        private bool lassoSelected;
         private readonly HashSet<Section> closedSections = new();
         private Notebook? notebook;
         private static readonly MemoEngine.Class engine = new();
@@ -31,6 +33,7 @@ namespace Memo
             this.InitializeComponent();
 
             engine.AttachPanel(InkPanel);
+            BuildToolTray();
             System.Diagnostics.Debug.WriteLine(engine.Hello());
 
             // Ctrl + \  (220 is the backslash key)
@@ -286,7 +289,8 @@ namespace Memo
 
         private void PageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            // NoteCanvasControl.ShowPage(PageList.SelectedItem as NotePage);
+            if (PageList.SelectedItem is NotePage page)
+                engine.SetPage(page.Id.ToString());
         }
 
         // ---- Canvas ----
@@ -348,6 +352,8 @@ namespace Memo
             if (e.Pointer.PointerId != penId) return;
             penId = null;
             engine.EndStroke();
+            engine.LassoEnd();
+            needsRender = true;
         }
 
         private void Canvas_PointerWheel(object sender, PointerRoutedEventArgs e)
@@ -371,8 +377,19 @@ namespace Memo
 
         private void AddInk(PointerPoint point)
         {
-            // Eraser isn't in C++ yet, so ignore the eraser end
-            if (!point.IsInContact || point.Properties.IsEraser) return;
+            if (!point.IsInContact) return;
+            if (point.Properties.IsEraser)
+            {
+                engine.EraseAt((float)point.Position.X, (float)point.Position.Y);
+                return;
+            }
+
+            if (lassoSelected)
+            {
+                engine.LassoPoint((float)point.Position.X, (float)point.Position.Y);
+                return;
+            }
+
             engine.AddPoint((float)point.Position.X, (float)point.Position.Y,
                             point.Properties.Pressure);
         }
@@ -387,5 +404,102 @@ namespace Memo
 
         private static Vector2 ToVector(PointerPoint p) =>
             new((float)p.Position.X, (float)p.Position.Y);
+
+        private record Tool(uint Color, bool Highlighter);
+
+        // Static so added pens survive leaving the notebook
+        private static readonly List<Tool> tools = new()
+        {
+            new(0xFFFFFF, false), // white
+            new(0x831f20, false), // red
+            new(0x963497, false), // pink
+            new(0x469657, false), // green
+            new(0x446797, false), // blue
+            new(0xDFFF00, true)   // neon highlighter
+        };
+
+        private const string EraserIcon = "M21 21H8a2 2 0 0 1-1.42-0.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21 M5.082 11.09l8.828 8.828";
+        private const string LassoIcon = "M3.704 14.467a10 8 0 1 1 3.115 2.375 M7 22a5 5 0 0 1-2-3.994 M3 16a2 2 0 1 0 4 0a2 2 0 1 0-4 0";
+        private const string PenIcon = "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-0.5 0.83l-1.321 4.352a0.5 0.5 0 0 0 0.623 0.622l4.353-1.32a2 2 0 0 0 0.83-0.497z M15 5l4 4";
+        private const string HighlighterIcon = "M9 11l-6 6v3h9l3-3 M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4";
+
+        private void BuildToolTray()
+        {
+            var divider = new Border
+            {
+                Width = 1,
+                Height = 28,
+                Margin = new Thickness(6, 0, 6, 0),
+                Background = Brush(0x303034)
+            };
+
+            ToolTray.Children.Insert(0, MakeButton(LassoIcon, null, "lasso"));
+            ToolTray.Children.Insert(1, divider);
+            ToolTray.Children.Insert(2, MakeButton(EraserIcon, null, "eraser"));
+
+            foreach (var tool in tools) AddToTray(tool);
+
+            // Start on the first pen
+            SelectTool(ToolTray.Children.OfType<ToggleButton>().First(b => b.Tag is Tool));
+        }
+
+        private ToggleButton AddToTray(Tool tool)
+        {
+            var button = MakeButton(tool.Highlighter ? HighlighterIcon : PenIcon, tool.Color, tool);
+            ToolTray.Children.Insert(ToolTray.Children.IndexOf(AddToolButton), button);
+            return button;
+        }
+
+        private ToggleButton MakeButton(string icon, uint? color, object tag)
+        {
+            var path = new Microsoft.UI.Xaml.Shapes.Path
+            {
+                Data = (Microsoft.UI.Xaml.Media.Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper
+                    .ConvertValue(typeof(Microsoft.UI.Xaml.Media.Geometry), icon),
+                Stroke = Brush(0x8A8A90),
+                StrokeThickness = 2,
+                StrokeLineJoin = Microsoft.UI.Xaml.Media.PenLineJoin.Round,
+                StrokeStartLineCap = Microsoft.UI.Xaml.Media.PenLineCap.Round,
+                StrokeEndLineCap = Microsoft.UI.Xaml.Media.PenLineCap.Round
+            };
+            var canvas = new Canvas { Width = 24, Height = 24 };
+            canvas.Children.Add(path);
+
+            var stack = new StackPanel { Spacing = 4 };
+            stack.Children.Add(new Viewbox { Width = 20, Height = 20, Child = canvas });
+            if (color is uint c)
+                stack.Children.Add(new Border { Width = 20, Height = 2, Background = Brush(c) });
+
+            var button = new ToggleButton { Content = stack, Tag = tag };
+            button.Click += Tool_Click;
+            return button;
+        }
+
+        private static Microsoft.UI.Xaml.Media.SolidColorBrush Brush(uint rgb) =>
+            new(Microsoft.UI.ColorHelper.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+
+        private void Tool_Click(object sender, RoutedEventArgs e) => SelectTool((ToggleButton)sender);
+
+        private void SelectTool(ToggleButton clicked)
+        {
+            foreach (var button in ToolTray.Children.OfType<ToggleButton>())
+                button.IsChecked = button == clicked;
+
+            eraserSelected = clicked.Tag as string == "eraser";
+            lassoSelected = clicked.Tag as string == "lasso";
+            if (clicked.Tag is Tool tool) engine.SetPen(tool.Color, tool.Highlighter);
+        }
+
+        private void AddPen_Click(object sender, RoutedEventArgs e) => AddTool(false);
+        private void AddHighlighter_Click(object sender, RoutedEventArgs e) => AddTool(true);
+
+        private void AddTool(bool highlighter)
+        {
+            var c = NewColor.Color;
+            var tool = new Tool((uint)(c.R << 16 | c.G << 8 | c.B), highlighter);
+            tools.Add(tool);
+            SelectTool(AddToTray(tool));
+            AddToolButton.Flyout.Hide();
+        }
     }
 }

@@ -213,8 +213,42 @@
                 PointerCaptureLost="Canvas_PointerReleased"
                 PointerWheelChanged="Canvas_PointerWheel"/>
 
-        <Button x:Name="ExpandButton" Grid.Row="1" Grid.Column="1" Content="»" FontSize="20" Margin="8"
+        <StackPanel x:Name="ToolTray" Grid.Row="1" Grid.Column="1"
+            Orientation="Horizontal" Spacing="4" Padding="8"
+            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0"
+            Background="#1C1D22" CornerRadius="8">
+            <StackPanel.Resources>
+                <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent"/>
+                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#242628"/>
+                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#2B2D30"/>
+                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#242628"/>
+                <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent"/>
+                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="Transparent"/>
+                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="Transparent"/>
+                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="Transparent"/>
+                <Style TargetType="ToggleButton">
+                    <Setter Property="Width" Value="44"/>
+                    <Setter Property="Height" Value="44"/>
+                    <Setter Property="Padding" Value="0"/>
+                </Style>
+            </StackPanel.Resources>
+            <Button x:Name="AddToolButton" Width="44" Height="44" Background="Transparent" BorderThickness="0">
+                <FontIcon Glyph="&#xE710;" Foreground="#8A8A90"/>
+                <Button.Flyout>
+                    <Flyout>
+                        <StackPanel Spacing="8">
+                            <ColorPicker x:Name="NewColor" IsMoreButtonVisible="False"
+                             IsColorChannelTextInputVisible="False"/>
+                            <Button Content="Add pen" Click="AddPen_Click"/>
+                            <Button Content="Add highlighter" Click="AddHighlighter_Click"/>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+
+            <Button x:Name="ExpandButton" Grid.Row="1" Grid.Column="1" Content="»" FontSize="20" Margin="8"
                 HorizontalAlignment="Left" VerticalAlignment="Top"
                 Click="ToggleSidebar_Click" Visibility="Collapsed"/>
+        </StackPanel>
     </Grid>
 </Page>
