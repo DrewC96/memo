@@ -5,6 +5,7 @@
 #endif
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 
 #pragma comment(lib, "d2d1.lib")
 
@@ -36,6 +37,12 @@ namespace winrt::MemoEngine::implementation
                 inside = !inside;
         }
         return inside;
+    }
+
+    static int64_t NowMs()
+    {
+        using namespace std::chrono;
+        return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
     }
 
     void Class::CreateDevice()
@@ -149,7 +156,8 @@ namespace winrt::MemoEngine::implementation
 
         for (const auto& stroke : m_pages[m_currentPage])
         {
-            if (stroke.points.size() < 2) continue;
+            if (stroke.deleted || stroke.points.size() < 2) continue;
+
 
             if (stroke.selected)
             {
@@ -240,7 +248,7 @@ namespace winrt::MemoEngine::implementation
         m_offsetY += dy;
     }
 
-    void Class::AddPoint(float x, float y, float pressure)
+    void Class::AddPoint(float x, float y, float pressure, uint64_t timestamp)
     {
         float pageX = (x - m_offsetX) / m_zoom;
         float pageY = (y - m_offsetY) / m_zoom;
@@ -248,10 +256,15 @@ namespace winrt::MemoEngine::implementation
         auto& strokes = m_pages[m_currentPage];
         if (!m_drawing)
         {
-            strokes.push_back({ m_penColor, m_highlighter,{} });
+            Stroke stroke{ m_penColor, m_highlighter,{} };
+            stroke.id = winrt::Windows::Foundation::GuidHelper::CreateNewGuid();
+            stroke.created = stroke.modified = NowMs();
+            strokes.push_back(std::move(stroke));
+            m_strokeStart = timestamp;
             m_drawing = true;
         }
-        strokes.back().points.push_back({ pageX, pageY, pressure });
+        uint32_t time = static_cast<uint32_t>((timestamp - m_strokeStart) / 1000);
+        strokes.back().points.push_back({ pageX, pageY, pressure, time });
     }
 
     void Class::EndStroke()
@@ -264,27 +277,21 @@ namespace winrt::MemoEngine::implementation
         float pageX = (x - m_offsetX) / m_zoom;
         float pageY = (y - m_offsetY) / m_zoom;
         float eraseRadius = 10.0f / m_zoom;
-        auto& strokes = m_pages[m_currentPage];
-        for (auto it = strokes.begin(); it != strokes.end(); )
+        for (auto& stroke : m_pages[m_currentPage])
         {
-            bool erased = false;
-            for (const auto& point : it->points)
+            if (stroke.deleted) continue;
+
+            for (const auto& point : stroke.points)
             {
                 float dx = point.x - pageX;
                 float dy = point.y - pageY;
                 if (dx * dx + dy * dy <= eraseRadius * eraseRadius)
                 {
-                    erased = true;
+                    stroke.deleted = true;
+                    stroke.selected = false;
+                    stroke.modified = NowMs();
                     break;
                 }
-            }
-            if (erased)
-            {
-                it = strokes.erase(it); // Remove the stroke if any point is within the erase radius
-            }
-            else
-            {
-                ++it;
             }
         }
     }
@@ -323,8 +330,13 @@ namespace winrt::MemoEngine::implementation
         {
             float dx = pageX - m_lastMove.x, dy = pageY - m_lastMove.y;
             for (auto& stroke : m_pages[m_currentPage])
+            {
                 if (stroke.selected)
+                {
+                    if (dx != 0 || dy != 0) stroke.modified = NowMs();
                     for (auto& point : stroke.points) { point.x += dx; point.y += dy; }
+                }
+            }
             m_lastMove = { pageX, pageY };
             return;
         }
@@ -351,7 +363,7 @@ namespace winrt::MemoEngine::implementation
                 if (PointInPolygon(point.x, point.y, m_lasso))
                     ++count;
             }
-            stroke.selected = count * 2 > stroke.points.size(); // more than half
+            stroke.selected = !stroke.deleted && count * 2 > stroke.points.size(); // more than half
         }
         m_lasso.clear();
     }
@@ -383,7 +395,7 @@ namespace winrt::MemoEngine::implementation
                 top = (std::min)(top, p.y);
                 bottom = (std::max)(bottom, p.y);
             }
-        }
+        }        
         if (left > right) return { 0, 0, 0, 0 }; // nothing selected
 
         float pad = 8.0f;

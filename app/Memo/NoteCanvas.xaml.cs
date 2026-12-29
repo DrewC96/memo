@@ -37,7 +37,7 @@ namespace Memo
         }
 
         public void ShowPage(NotePage? page)
-        {
+        { 
             current = null;
             activeId = null;
             touches.Clear();

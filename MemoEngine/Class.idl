@@ -10,7 +10,7 @@ namespace MemoEngine
         void Resize(Single width, Single height, Single scale);
         void Zoom(Single x, Single y, Single factor);
         void PanBy(Single dx, Single dy);
-        void AddPoint(Single x, Single y, Single pressure);
+        void AddPoint(Single x, Single y, Single pressure, UInt64 timestamp);
         void EndStroke();
         void Render();
         void SetPage(String pageId);

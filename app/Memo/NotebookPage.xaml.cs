@@ -396,7 +396,7 @@ namespace Memo
             }
 
             engine.AddPoint((float)point.Position.X, (float)point.Position.Y,
-                            point.Properties.Pressure);
+                            point.Properties.Pressure, point.Timestamp);
         }
 
         private (Vector2 Center, float Spread) MeasureTouches()

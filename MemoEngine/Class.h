@@ -29,11 +29,22 @@ namespace winrt::MemoEngine::implementation
         void PanBy(float dx, float dy);
 
         // Define a simple structure to represent a point in the ink stroke, including its position and pressure.
-        struct InkPoint { float x, y, pressure; };
-        struct Stroke { uint32_t color; bool highlighter; std::vector<InkPoint> points; bool selected{ false }; };
+        struct InkPoint { float x, y, pressure; uint32_t time{ 0 }; }; // ms since the stroke began
+        struct Stroke
+        {
+            uint32_t color;
+            bool highlighter;
+            std::vector<InkPoint> points;
+            bool selected{ false };      // UI only, not saved
+
+            winrt::guid id{};            // set once, never changes
+            int64_t created{ 0 };        // ms since 1970, UTC
+            int64_t modified{ 0 };       // updated on move, recolor or delete
+            bool deleted{ false };
+        };
 
         // Add a point to the current stroke, starting a new stroke if necessary
-        void AddPoint(float x, float y, float pressure);
+        void AddPoint(float x, float y, float pressure, uint64_t timestamp);
         void EndStroke();
         void SetPage(winrt::hstring const& pageId);
 
@@ -82,6 +93,7 @@ namespace winrt::MemoEngine::implementation
         winrt::hstring m_currentPage;
         winrt::com_ptr<ID2D1SolidColorBrush> m_inkBrush;
         bool m_drawing = false;
+        uint64_t m_strokeStart{ 0 };
         winrt::com_ptr<ID2D1StrokeStyle1> m_roundStyle;
         uint32_t m_penColor{ 0xFFFFFF };
         bool m_highlighter{ false };
