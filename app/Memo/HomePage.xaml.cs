@@ -81,6 +81,7 @@ namespace Memo
             {
                 AppData.Notebooks.Remove(notebook); // your ObservableCollection
                 RefreshRecentPages(); // refresh the recent pages after deletion
+                LibraryStore.Save(LibraryStore.Notebooks);
             }
         }
 
@@ -133,6 +134,7 @@ namespace Memo
                 && swatches.SelectedItem is Border picked)
             {
                 notebook.Color = (string)picked.Tag;
+                LibraryStore.Save(LibraryStore.Notebooks);
             }
         }
 
@@ -156,8 +158,9 @@ namespace Memo
                 && !string.IsNullOrWhiteSpace(box.Text))
                 {
                     notebook.Name = box.Text.Trim();
-                }
+                    LibraryStore.Save(LibraryStore.Notebooks);
             }
+        }
 
         public static class AppData
         {
