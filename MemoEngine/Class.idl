@@ -20,5 +20,6 @@ namespace MemoEngine
         void LassoEnd();
         void DeleteSelected();
         Windows.Foundation.Rect SelectionBounds();
+        void ClearSelection();
     }
 }

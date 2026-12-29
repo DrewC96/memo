@@ -393,8 +393,17 @@ namespace winrt::MemoEngine::implementation
                  (bottom - top) * m_zoom + 2 * pad };
     }
 
+    void Class::ClearSelection()
+    {
+        for (auto& stroke : m_pages[m_currentPage])
+            stroke.selected = false;
+        m_lasso.clear();
+        m_moving = false;
+    }
+
     void Class::SetPage(winrt::hstring const& pageId)
     {
+        ClearSelection();
         m_drawing = false;
         m_currentPage = pageId;
         Render();

@@ -292,7 +292,10 @@ namespace Memo
         private void PageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (PageList.SelectedItem is NotePage page)
+            {
                 engine.SetPage(page.Id.ToString());
+                needsRender = true;
+            }
         }
 
         // ---- Canvas ----
@@ -490,6 +493,12 @@ namespace Memo
             eraserSelected = clicked.Tag as string == "eraser";
             lassoSelected = clicked.Tag as string == "lasso";
             if (clicked.Tag is Tool tool) engine.SetPen(tool.Color, tool.Highlighter);
+
+            if (!lassoSelected)
+            {
+                engine.ClearSelection();
+                needsRender = true;
+            }
         }
 
         private void UpdateSelectionMenu()

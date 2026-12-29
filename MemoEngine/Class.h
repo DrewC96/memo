@@ -42,6 +42,7 @@ namespace winrt::MemoEngine::implementation
         void LassoEnd();
         void DeleteSelected();
         Windows::Foundation::Rect SelectionBounds();
+        void ClearSelection();
 
         // Erase strokes near the given point (x, y) in pixels
         void EraseAt(float x, float y);
