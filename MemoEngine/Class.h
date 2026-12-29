@@ -40,6 +40,8 @@ namespace winrt::MemoEngine::implementation
         // Lasso selection
         void LassoPoint(float x, float y);
         void LassoEnd();
+        void DeleteSelected();
+        Windows::Foundation::Rect SelectionBounds();
 
         // Erase strokes near the given point (x, y) in pixels
         void EraseAt(float x, float y);
@@ -85,6 +87,9 @@ namespace winrt::MemoEngine::implementation
 
         // Lasso selection
         std::vector<D2D1_POINT_2F> m_lasso;
+        bool m_moving{ false };
+        D2D1_POINT_2F m_lastMove{};
+        bool InSelection(float x, float y);
     };
 }
 

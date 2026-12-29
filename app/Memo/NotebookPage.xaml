@@ -250,5 +250,10 @@
                 HorizontalAlignment="Left" VerticalAlignment="Top"
                 Click="ToggleSidebar_Click" Visibility="Collapsed"/>
         </StackPanel>
+        <Button x:Name="SelectionMenu" Grid.Row="1" Grid.Column="1" Visibility="Collapsed"
+        HorizontalAlignment="Left" VerticalAlignment="Top" Width="44" Height="40"
+        Background="#242628" Click="DeleteSelected_Click">
+            <FontIcon Glyph="&#xE74D;"/>
+        </Button>
     </Grid>
 </Page>

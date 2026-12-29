@@ -60,6 +60,8 @@ namespace Memo
             if (!needsRender) return;
             needsRender = false;
             engine.Render();
+            UpdateSelectionMenu();
+
         }
 
         private void Load(Notebook next)
@@ -488,6 +490,26 @@ namespace Memo
             eraserSelected = clicked.Tag as string == "eraser";
             lassoSelected = clicked.Tag as string == "lasso";
             if (clicked.Tag is Tool tool) engine.SetPen(tool.Color, tool.Highlighter);
+        }
+
+        private void UpdateSelectionMenu()
+        {
+            var box = engine.SelectionBounds();
+            if (box.Width == 0 || penId is not null)
+            {
+                SelectionMenu.Visibility = Visibility.Collapsed;
+                return;
+            }
+            double left = Math.Max(0, box.X + box.Width / 2 - 22);
+            double top = Math.Max(0, box.Y - 48);
+            SelectionMenu.Margin = new Thickness(left, top, 0, 0);
+            SelectionMenu.Visibility = Visibility.Visible;
+        }
+
+        private void DeleteSelected_Click(object sender, RoutedEventArgs e)
+        {
+            engine.DeleteSelected();
+            needsRender = true;
         }
 
         private void AddPen_Click(object sender, RoutedEventArgs e) => AddTool(false);

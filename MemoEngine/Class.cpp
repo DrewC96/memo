@@ -289,15 +289,53 @@ namespace winrt::MemoEngine::implementation
         }
     }
 
+    bool Class::InSelection(float x, float y)
+    {
+        float left = FLT_MAX, top = FLT_MAX;
+        float right = -FLT_MAX, bottom = -FLT_MAX;
+
+        for (const auto& stroke : m_pages[m_currentPage])
+        {
+            if (!stroke.selected) continue;
+            for (const auto& p : stroke.points)
+            {
+                left = (std::min)(left, p.x);
+                right = (std::max)(right, p.x);
+                top = (std::min)(top, p.y);
+                bottom = (std::max)(bottom, p.y);
+            }
+        }
+        return x >= left && x <= right && y >= top && y <= bottom;
+    }
+
     void Class::LassoPoint(float x, float y)
     {
         float pageX = (x - m_offsetX) / m_zoom;
         float pageY = (y - m_offsetY) / m_zoom;
+
+        if (!m_moving && m_lasso.empty() && InSelection(pageX, pageY))
+        {
+            m_moving = true;
+            m_lastMove = { pageX, pageY };
+            return;
+        }
+        if (m_moving)
+        {
+            float dx = pageX - m_lastMove.x, dy = pageY - m_lastMove.y;
+            for (auto& stroke : m_pages[m_currentPage])
+                if (stroke.selected)
+                    for (auto& point : stroke.points) { point.x += dx; point.y += dy; }
+            m_lastMove = { pageX, pageY };
+            return;
+        }
+
         m_lasso.push_back(D2D1::Point2F(pageX, pageY));
     }
 
     void Class::LassoEnd()
     {
+        if (m_moving) { m_moving = false; return; }
+
         if (m_lasso.size() < 3)
         {
             for (auto& stroke : m_pages[m_currentPage]) stroke.selected = false;
@@ -316,6 +354,43 @@ namespace winrt::MemoEngine::implementation
             stroke.selected = count * 2 > stroke.points.size(); // more than half
         }
         m_lasso.clear();
+    }
+
+    void Class::DeleteSelected()
+    {
+        auto& strokes = m_pages[m_currentPage];
+        for (auto it = strokes.begin(); it != strokes.end(); )
+        {
+            if (it->selected)
+                it = strokes.erase(it);
+            else
+                ++it;
+        }
+    }
+
+    Windows::Foundation::Rect Class::SelectionBounds()
+    {
+        float left = FLT_MAX, top = FLT_MAX;
+        float right = -FLT_MAX, bottom = -FLT_MAX;
+
+        for (const auto& stroke : m_pages[m_currentPage])
+        {
+            if (!stroke.selected) continue;
+            for (const auto& p : stroke.points)
+            {
+                left = (std::min)(left, p.x);
+                right = (std::max)(right, p.x);
+                top = (std::min)(top, p.y);
+                bottom = (std::max)(bottom, p.y);
+            }
+        }
+        if (left > right) return { 0, 0, 0, 0 }; // nothing selected
+
+        float pad = 8.0f;
+        return { left * m_zoom + m_offsetX - pad,
+                 top * m_zoom + m_offsetY - pad,
+                 (right - left) * m_zoom + 2 * pad,
+                 (bottom - top) * m_zoom + 2 * pad };
     }
 
     void Class::SetPage(winrt::hstring const& pageId)

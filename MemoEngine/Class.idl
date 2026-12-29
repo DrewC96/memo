@@ -18,5 +18,7 @@ namespace MemoEngine
         void SetPen(UInt32 color, Boolean highlighter);
         void LassoPoint(Single x, Single y);
         void LassoEnd();
+        void DeleteSelected();
+        Windows.Foundation.Rect SelectionBounds();
     }
 }
