@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cmath>
 #include <chrono>
+#include <cstring>
+#include <type_traits>
 
 #pragma comment(lib, "d2d1.lib")
 
@@ -44,6 +46,86 @@ namespace winrt::MemoEngine::implementation
         using namespace std::chrono;
         return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
     }
+
+    template <typename T>
+    static void Put(std::vector<uint8_t>& out, T const& value)
+    {
+        static_assert(std::is_trivially_copyable_v<T>);
+        auto p = reinterpret_cast<uint8_t const*>(&value);
+        out.insert(out.end(), p, p + sizeof(T));
+    }
+
+    template <typename T>
+    static T Get(std::vector<uint8_t> const& in, size_t& pos)
+    {
+        static_assert(std::is_trivially_copyable_v<T>);
+        if (sizeof(T) > in.size() - pos)
+            throw winrt::hresult_error(E_FAIL, L"Page data is truncated");
+
+        T value;
+        std::memcpy(&value, in.data() + pos, sizeof(T));
+        pos += sizeof(T);
+        return value;
+    }
+
+    static constexpr uint32_t PageVersion = 1;
+
+    static std::vector<uint8_t> Serialize(std::vector<Class::Stroke> const& strokes)
+    {
+        std::vector<uint8_t> out;
+        Put(out, PageVersion);
+        Put(out, static_cast<uint32_t>(strokes.size()));
+
+        for (auto const& s : strokes)
+        {
+            Put(out, s.id);
+            Put(out, s.color);
+            Put(out, static_cast<uint8_t>(s.highlighter));
+            Put(out, s.created);
+            Put(out, s.modified);
+            Put(out, static_cast<uint8_t>(s.deleted));
+            Put(out, static_cast<uint32_t>(s.points.size()));
+
+            auto p = reinterpret_cast<uint8_t const*>(s.points.data());
+            out.insert(out.end(), p, p + s.points.size() * sizeof(Class::InkPoint));
+        }
+        return out;
+    }
+
+    static std::vector<Class::Stroke> Deserialize(std::vector<uint8_t> const& bytes)
+    {
+        size_t pos = 0;
+        if (Get<uint32_t>(bytes, pos) != PageVersion)
+            throw winrt::hresult_error(E_FAIL, L"Unknown page version");
+
+        auto strokeCount = Get<uint32_t>(bytes, pos);
+        std::vector<Class::Stroke> strokes;
+
+        for (uint32_t i = 0; i < strokeCount; ++i)
+        {
+            Class::Stroke s{};
+            s.id = Get<winrt::guid>(bytes, pos);
+            s.color = Get<uint32_t>(bytes, pos);
+            s.highlighter = Get<uint8_t>(bytes, pos) != 0;
+            s.created = Get<int64_t>(bytes, pos);
+            s.modified = Get<int64_t>(bytes, pos);
+            s.deleted = Get<uint8_t>(bytes, pos) != 0;
+
+            auto pointCount = Get<uint32_t>(bytes, pos);
+            if (pointCount > (bytes.size() - pos) / sizeof(Class::InkPoint))
+                throw winrt::hresult_error(E_FAIL, L"Page data is truncated");
+
+            s.points.resize(pointCount);
+            size_t size = pointCount * sizeof(Class::InkPoint);
+            if (size > 0)
+                std::memcpy(s.points.data(), bytes.data() + pos, size);
+            pos += size;
+
+            strokes.push_back(std::move(s));
+        }
+        return strokes;
+    }
+
 
     void Class::CreateDevice()
     {
