@@ -1,0 +1,44 @@
+using System.Diagnostics;
+
+namespace Memo;
+
+public static class SyncService
+{
+    private static bool Git(string args)
+    {
+        var info = new ProcessStartInfo("git", $"-C \"{NotesExporter.NotesRoot}\" {args}")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        info.Environment["GIT_TERMINAL_PROMPT"] = "0";   // fail instead of waiting for a password
+
+        try
+        {
+            using var process = Process.Start(info)!;
+            if (!process.WaitForExit(15000))
+            {
+                process.Kill(true);
+                return false;
+            }
+            return process.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception)   // git not found
+        {
+            return false;
+        }
+    }
+
+    public static bool Pull() => Git("pull --ff-only");
+
+    public static bool CommitAndPush()
+    {
+        if (!Git("add -A")) return false;
+
+        // "diff --quiet" succeeds only when nothing is staged
+        if (!Git("diff --cached --quiet") && !Git("commit -m \"notes update\""))
+            return false;
+
+        return Git("push");
+    }
+}

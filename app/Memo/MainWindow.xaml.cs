@@ -19,6 +19,7 @@ namespace Memo
             titleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
             titleBar.ButtonForegroundColor = Microsoft.UI.Colors.White;
 
+            SyncService.Pull();
             NotebookPage.ImportNotes();
 
             RootFrame.Navigate(typeof(HomePage));

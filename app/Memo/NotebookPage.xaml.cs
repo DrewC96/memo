@@ -33,11 +33,14 @@ namespace Memo
 
         public static void CloseEngine()
         {
+            bool exported = notebookOpen;
             if (notebookOpen)
                 NotesExporter.ExportAll(id => engine.GetPageData(id));
 
             engine.CloseNotebook();
             notebookOpen = false;
+
+            if (exported) SyncService.CommitAndPush();
         }
 
         private void SaveCurrentPage()
