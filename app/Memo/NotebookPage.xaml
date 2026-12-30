@@ -156,7 +156,7 @@
                     <ScrollViewer>
                         <StackPanel>
                             <ListView x:Name="SectionList" DisplayMemberPath="Name"
-                              SelectionChanged="SectionList_SelectionChanged"/>
+                              SelectionChanged="SectionList_SelectionChanged" RightTapped="Item_RightTapped"/>
                             <Button Click="AddSection_Click" Margin="4,4,4,0" Padding="12,10"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                     Background="Transparent" BorderThickness="0"
@@ -177,7 +177,7 @@
                     <ScrollViewer>
                         <StackPanel>
                             <ListView x:Name="PageList" DisplayMemberPath="Title"
-                              SelectionChanged="PageList_SelectionChanged"/>
+                              SelectionChanged="PageList_SelectionChanged" RightTapped="Item_RightTapped"/>
                             <Button Click="AddPage_Click" Margin="4,4,4,0" Padding="12,10"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                     Background="Transparent" BorderThickness="0"
@@ -200,7 +200,7 @@
                 </Grid.RowDefinitions>
                 <ScrollViewer>
                     <StackPanel>
-                        <ListView x:Name="TreeList" IsItemClickEnabled="True" ItemClick="TreeList_ItemClick"/>
+                        <ListView x:Name="TreeList" IsItemClickEnabled="True" ItemClick="TreeList_ItemClick" RightTapped="Item_RightTapped"/>
                         <Button Click="AddSection_Click" Margin="4,4,4,0" Padding="12,10"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                     Background="Transparent" BorderThickness="0"

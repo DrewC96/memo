@@ -36,6 +36,20 @@ public static class NotesExporter
                     File.WriteAllBytes(Path.Combine(folder, id + ".ink"),
                         getPageData(id));
                 }
+        var ids = LibraryStore.Notebooks
+        .SelectMany(n => n.Sections)
+        .SelectMany(s => s.Pages)
+        .Select(p => p.Id.ToString())
+        .ToHashSet();
+
+        if (ids.Count == 0) return;
+
+        foreach (var file in Directory.GetFiles(folder))
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            if (Guid.TryParse(name, out _) && !ids.Contains(name))
+                File.Delete(file);
+        }
     }
 
     public static void ImportAll(Action<string, byte[]> setPageData)
@@ -69,6 +83,23 @@ public static class NotesExporter
 
             setPageData(info.Page.Id.ToString(), File.ReadAllBytes(ink));
         }
+
+        if (SyncService.ViewOnly && Directory.GetFiles(folder, "*.json").Length > 0)
+        {
+            foreach (var notebook in LibraryStore.Notebooks.ToList())
+            {
+                foreach (var section in notebook.Sections.ToList())
+                {
+                    foreach (var page in section.Pages.ToList())
+                        if (!File.Exists(Path.Combine(folder, page.Id + ".json")))
+                            section.Pages.Remove(page);
+
+                    if (section.Pages.Count == 0) notebook.Sections.Remove(section);
+                }
+                if (notebook.Sections.Count == 0) LibraryStore.Notebooks.Remove(notebook);
+            }
+        }
+
         LibraryStore.Save(LibraryStore.Notebooks);
     }
 }

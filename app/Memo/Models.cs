@@ -1,21 +1,35 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
 namespace Memo
 {
-    public class NotePage
+    public abstract class Observable : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        protected void Set(ref string field, string value, [CallerMemberName] string? property = null)
+        {
+            if (field == value) return;
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
+        }
+    }
+
+    public class NotePage : Observable
     {
         public Guid Id { get; set; } = Guid.NewGuid();
-
-        public string Title { get; set; } = "Untitled page";
+        private string _title = "Untitled page";
+        public string Title { get => _title; set => Set(ref _title, value); }
         public DateTime LastModified { get; set; } = DateTime.Now;
     }
 
-    public class Section
+    public class Section : Observable
     {
         public Guid Id { get; set; } = Guid.NewGuid();
-        public string Name { get; set; } = "New Section";
+        private string _name = "New Section";
+        public string Name { get => _name; set => Set(ref _name, value); }
         public ObservableCollection<NotePage> Pages { get; set; } = new();
     }
 

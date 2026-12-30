@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.Graphics;
 using Windows.System;
@@ -269,7 +270,7 @@ namespace Memo
                         PageList.SelectedItem = p.Page;
                         break;
                     case AddRow a:
-                        AddPage(a.Section);
+                        _ = AddPageAsync(a.Section);
                         break;
                 }
                 RebuildTree();
@@ -278,32 +279,124 @@ namespace Memo
 
         // ---- Sections and pages ----
 
-        private void AddSection_Click(object sender, RoutedEventArgs e)
+        private async void AddSection_Click(object sender, RoutedEventArgs e)
         {
-            AddSection();
+            if (notebook is null) return;
+            var name = await PromptNameAsync("New section", $"Section {notebook.Sections.Count + 1}");
+            if (name is null) return;
+            AddSection(name);
             RebuildTree();
         }
 
-        private void AddSection()
+        private void AddSection(string? name = null)
         {
             if (notebook is null) return;
-            var section = new Section { Name = $"Section {notebook.Sections.Count + 1}" };
-            section.Pages.Add(new NotePage());
+            var section = new Section { Name = name ?? $"Section {notebook.Sections.Count + 1}" };
+            section.Pages.Add(new NotePage { Title = "Page 1" });
             notebook.Sections.Add(section);
             SectionList.SelectedItem = section;
         }
 
-        private void AddPage_Click(object sender, RoutedEventArgs e)
+        private async void AddPage_Click(object sender, RoutedEventArgs e)
         {
-            if (SectionList.SelectedItem is Section section) AddPage(section);
+            if (SectionList.SelectedItem is Section section) await AddPageAsync(section);
         }
 
-        private void AddPage(Section section)
+        private async Task AddPageAsync(Section section)
         {
+            var title = await PromptNameAsync("New page", $"Page {section.Pages.Count + 1}");
+            if (title is null) return;
             SectionList.SelectedItem = section;
-            var page = new NotePage { Title = $"Page {section.Pages.Count + 1}" };
+            var page = new NotePage { Title = title };
             section.Pages.Add(page);
             PageList.SelectedItem = page;
+            RebuildTree();
+        }
+
+        private async Task<string?> PromptNameAsync(string heading, string current)
+        {
+            var box = new TextBox { Text = current };
+            box.SelectAll();
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = heading,
+                Content = box,
+                PrimaryButtonText = "OK",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Primary
+            };
+            bool ok = await dialog.ShowAsync() == ContentDialogResult.Primary;
+            return ok && !string.IsNullOrWhiteSpace(box.Text) ? box.Text.Trim() : null;
+        }
+
+        private void Item_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        {
+            if (SyncService.ViewOnly) return;
+
+            // Walk up from what was clicked to its row
+            var element = e.OriginalSource as DependencyObject;
+            while (element is not null and not ListViewItem)
+                element = VisualTreeHelper.GetParent(element);
+            if (element is not ListViewItem row) return;
+
+            object item = row.Tag switch
+            {
+                PageRow p => p.Page,
+                Section s => s,
+                _ => ((ListView)sender).ItemFromContainer(row)
+            };
+            if (item is not (Section or NotePage)) return;
+
+            var menu = new MenuFlyout();
+            AddItem(menu, "Rename", "\uE8AC", () => _ = RenameAsync(item));
+            AddItem(menu, "Delete", "\uE74D", () => _ = DeleteAsync(item));
+            menu.ShowAt(row, e.GetPosition(row));
+            e.Handled = true;
+        }
+
+        private async Task RenameAsync(object item)
+        {
+            if (item is Section section)
+                section.Name = await PromptNameAsync("Rename section", section.Name) ?? section.Name;
+            else if (item is NotePage page)
+                page.Title = await PromptNameAsync("Rename page", page.Title) ?? page.Title;
+
+            LibraryStore.Save(LibraryStore.Notebooks);
+            RebuildTree();
+        }
+
+        private async Task DeleteAsync(object item)
+        {
+            if (notebook is null) return;
+            var name = item is Section s ? s.Name : ((NotePage)item).Title;
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = $"Delete \"{name}\"?",
+                Content = item is Section ? "This also deletes its pages." : "This deletes the page.",
+                PrimaryButtonText = "Delete",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+            if (item is Section section)
+            {
+                notebook.Sections.Remove(section);
+                if (notebook.Sections.Count == 0) AddSection();
+                else if (SectionList.SelectedItem is null) SectionList.SelectedIndex = 0;
+            }
+            else if (item is NotePage page)
+            {
+                var owner = notebook.Sections.First(x => x.Pages.Contains(page));
+                owner.Pages.Remove(page);
+                if (owner.Pages.Count == 0) owner.Pages.Add(new NotePage { Title = "Page 1" });
+                if (PageList.SelectedItem is null) PageList.SelectedIndex = 0;
+            }
+
+            LibraryStore.Save(LibraryStore.Notebooks);
+            RebuildTree();
         }
 
         private void SectionList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -607,7 +700,18 @@ namespace Memo
             button.IsEnabled = false;
 
             bool ok = await RefreshNotesAsync();
-            if (ok && currentPageId is not null) engine.SetPage(currentPageId);   // redraw
+            if (ok)
+            {
+                if (SectionList.SelectedItem is null)
+                    SectionList.SelectedIndex = notebook?.Sections.Count > 0 ? 0 : -1;
+
+                if (PageList.SelectedItem is null && PageList.Items.Count > 0)
+                    PageList.SelectedIndex = 0;
+                else if (currentPageId is not null)
+                    engine.SetPage(currentPageId);   // redraw
+
+                RebuildTree();
+            }
 
             button.Content = new FontIcon { Glyph = ok ? "\uE73E" : "\uE7BA" };
             button.IsEnabled = true;
