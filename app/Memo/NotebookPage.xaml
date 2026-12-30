@@ -79,6 +79,13 @@
                 <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="More" IsEnabled="False">
                     <FontIcon Glyph="&#xE712;" FontSize="18"/>
                 </Button>
+                <Button Click="Sync_Click" ToolTipService.ToolTip="Sync notes">
+                    <PathIcon Data="F1 M2,3 A2,2 0 1 1 6,3 A2,2 0 1 1 2,3 Z
+                    M2,13 A2,2 0 1 1 6,13 A2,2 0 1 1 2,13 Z
+                    M10,5 A2,2 0 1 1 14,5 A2,2 0 1 1 10,5 Z
+                    M3.25,4 L4.75,4 L4.75,12 L3.25,12 Z
+                    M11.25,6 L12.75,6 C12.75,10 9,11 4.75,11 L4.75,9.5 C8.5,9.5 11.25,9 11.25,6 Z" />
+                </Button>
                 <Border Width="1" Height="28" Margin="8,0,4,0" Background="{StaticResource LineBrush}"/>
             </StackPanel>
         </Grid>

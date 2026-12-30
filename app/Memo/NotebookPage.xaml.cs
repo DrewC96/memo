@@ -11,6 +11,7 @@ using Windows.System;
 using System.Linq;
 using System.Numerics;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using System.Threading.Tasks;
 
 namespace Memo
 {
@@ -568,6 +569,27 @@ namespace Memo
             engine.OpenNotebook(db);
             notebookOpen = true;
             NotesExporter.ImportAll((id, data) => engine.SetPageData(id, data));
+        }
+
+        public static Task<bool> SyncNowAsync()
+        {
+            if (!notebookOpen) return Task.FromResult(false);
+            NotesExporter.ExportAll(id => engine.GetPageData(id));
+            return SyncService.PushAsync();
+        }
+
+        private async void Sync_Click(object sender, RoutedEventArgs e)
+        {
+            var button = (Button)sender;
+            var icon = button.Content;
+            button.IsEnabled = false;
+
+            bool ok = await SyncNowAsync();   // NotebookPage.SyncNowAsync() on the homepage
+
+            button.Content = new FontIcon { Glyph = ok ? "\uE73E" : "\uE7BA" };
+            button.IsEnabled = true;
+            await System.Threading.Tasks.Task.Delay(2000);
+            button.Content = icon;
         }
     }
 }

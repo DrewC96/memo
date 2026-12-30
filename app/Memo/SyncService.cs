@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Threading.Tasks;
 
 namespace Memo;
 
@@ -40,5 +41,15 @@ public static class SyncService
             return false;
 
         return Git("push");
+    }
+
+    private static bool syncing;
+
+    public static async Task<bool> PushAsync()
+    {
+        if (syncing) return false;
+        syncing = true;
+        try { return await Task.Run(CommitAndPush); }   // keeps the UI responsive
+        finally { syncing = false; }
     }
 }
