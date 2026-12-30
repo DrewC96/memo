@@ -591,4 +591,11 @@ namespace winrt::MemoEngine::implementation
         auto bytes = Serialize(m_pages[pageId]);
         return winrt::com_array<uint8_t>(bytes.begin(), bytes.end());
     }
+
+    void Class::SetPageData(winrt::hstring const& pageId, winrt::array_view<uint8_t const> data)
+    {
+        std::vector<uint8_t> bytes(data.begin(), data.end());
+        m_pages[pageId] = Deserialize(bytes);
+        SavePage(pageId);
+    }
 }

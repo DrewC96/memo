@@ -25,5 +25,6 @@ namespace MemoEngine
         void SavePage(String pageId);
         void CloseNotebook();
         UInt8[] GetPageData(String pageId);
+        void SetPageData(String pageId, UInt8[] data);
     }
 }

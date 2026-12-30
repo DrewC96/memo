@@ -70,8 +70,7 @@ namespace winrt::MemoEngine::implementation
         void SavePage(winrt::hstring const& pageId);
 
         winrt::com_array<uint8_t> GetPageData(winrt::hstring const& pageId);
-
-
+        void SetPageData(winrt::hstring const& pageId, winrt::array_view<uint8_t const> data);
 
     private:
         void CreateDevice();

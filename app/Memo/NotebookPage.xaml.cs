@@ -554,5 +554,17 @@ namespace Memo
             SelectTool(AddToTray(tool));
             AddToolButton.Flyout.Hide();
         }
+
+        public static void ImportNotes()
+        {
+            var db = System.IO.Path.Combine(
+                Windows.Storage.ApplicationData.Current.LocalFolder.Path, "test.db");
+            if (System.IO.File.Exists(db))
+                System.IO.File.Copy(db, db + ".bak", true);
+
+            engine.OpenNotebook(db);
+            notebookOpen = true;
+            NotesExporter.ImportAll((id, data) => engine.SetPageData(id, data));
+        }
     }
 }
