@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Threading.Tasks;
+using System;
 
 namespace Memo;
 
@@ -52,4 +53,15 @@ public static class SyncService
         try { return await Task.Run(CommitAndPush); }   // keeps the UI responsive
         finally { syncing = false; }
     }
+
+    public static async Task<bool> PullAsync()
+    {
+        if (syncing) return false;
+        syncing = true;
+        try { return await Task.Run(Pull); }
+        finally { syncing = false; }
+    }
+
+    public static bool ViewOnly => Environment.MachineName.Equals(
+    "DREW_LAPTOP", StringComparison.OrdinalIgnoreCase);
 }

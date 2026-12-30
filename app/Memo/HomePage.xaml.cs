@@ -17,6 +17,12 @@ namespace Memo
             this.InitializeComponent();
             NotebookGrid.ItemsSource = AppData.Notebooks;
             RefreshRecentPages();
+
+            if (SyncService.ViewOnly)
+            {
+                SyncButton.Visibility = Visibility.Collapsed;
+                RefreshButton.Visibility = Visibility.Visible;
+            }
         }
 
         private void RefreshRecentPages()
@@ -160,6 +166,34 @@ namespace Memo
                     notebook.Name = box.Text.Trim();
                     LibraryStore.Save(LibraryStore.Notebooks);
             }
+        }
+
+        private async void Refresh_Click(object sender, RoutedEventArgs e)
+        {
+            var button = (Button)sender;
+            var icon = button.Content; 
+            button.IsEnabled = false;
+
+            bool ok = await NotebookPage.RefreshNotesAsync();
+
+            button.Content = new FontIcon { Glyph = ok ? "\uE73E" : "\uE7BA" };
+            button.IsEnabled = true;
+            await System.Threading.Tasks.Task.Delay(2000);
+            button.Content = icon;
+        }
+
+        private async void Sync_Click(object sender, RoutedEventArgs e)
+        {
+            var button = (Button)sender;
+            var icon = button.Content;
+            button.IsEnabled = false;
+
+            bool ok = await NotebookPage.SyncNowAsync();
+
+            button.Content = new FontIcon { Glyph = ok ? "\uE73E" : "\uE7BA" };
+            button.IsEnabled = true;
+            await System.Threading.Tasks.Task.Delay(2000);
+            button.Content = icon;
         }
 
         public static class AppData

@@ -61,8 +61,11 @@ public static class NotesExporter
                 notebook.Sections.Add(section =
                     new Section { Id = info.SectionId, Name = info.SectionName });
 
-            if (!section.Pages.Any(p => p.Id == info.Page.Id))
-                section.Pages.Add(info.Page);
+            section.Name = info.SectionName;
+
+            var existing = section.Pages.FirstOrDefault(p => p.Id == info.Page.Id);
+            if (existing is null) section.Pages.Add(info.Page);
+            else existing.Title = info.Page.Title;
 
             setPageData(info.Page.Id.ToString(), File.ReadAllBytes(ink));
         }

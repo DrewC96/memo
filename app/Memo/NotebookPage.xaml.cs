@@ -34,14 +34,12 @@ namespace Memo
 
         public static void CloseEngine()
         {
-            bool exported = notebookOpen;
-            if (notebookOpen)
+            bool exported = notebookOpen && !SyncService.ViewOnly;
+            if (exported)
                 NotesExporter.ExportAll(id => engine.GetPageData(id));
 
             engine.CloseNotebook();
             notebookOpen = false;
-
-            if (exported) SyncService.CommitAndPush();
         }
 
         private void SaveCurrentPage()
@@ -58,6 +56,9 @@ namespace Memo
             notebookOpen = true;
             BuildToolTray();
             System.Diagnostics.Debug.WriteLine(engine.Hello());
+
+            if (SyncService.ViewOnly) SyncButton.Visibility = Visibility.Collapsed;
+            if (SyncService.ViewOnly) RefreshButton.Visibility = Visibility.Visible;
 
             // Ctrl + \  (220 is the backslash key)
             var shortcut = new KeyboardAccelerator
@@ -589,6 +590,28 @@ namespace Memo
             button.Content = new FontIcon { Glyph = ok ? "\uE73E" : "\uE7BA" };
             button.IsEnabled = true;
             await System.Threading.Tasks.Task.Delay(2000);
+            button.Content = icon;
+        }
+
+        public static async Task<bool> RefreshNotesAsync()
+        {
+            if (!notebookOpen || !await SyncService.PullAsync()) return false;
+            NotesExporter.ImportAll((id, data) => engine.SetPageData(id, data));
+            return true;
+        }
+
+        private async void Refresh_Click(object sender, RoutedEventArgs e)
+        {
+            var button = (Button)sender;
+            var icon = button.Content;
+            button.IsEnabled = false;
+
+            bool ok = await RefreshNotesAsync();
+            if (ok && currentPageId is not null) engine.SetPage(currentPageId);   // redraw
+
+            button.Content = new FontIcon { Glyph = ok ? "\uE73E" : "\uE7BA" };
+            button.IsEnabled = true;
+            await Task.Delay(2000);
             button.Content = icon;
         }
     }
