@@ -582,4 +582,13 @@ namespace winrt::MemoEngine::implementation
         else if (result != SQLITE_DONE)   // SQLITE_DONE means a new page
             throw winrt::hresult_error(E_FAIL, L"Could not load page");
     }
+
+    winrt::com_array<uint8_t> Class::GetPageData(winrt::hstring const& pageId)
+    {
+        if (m_pages.find(pageId) == m_pages.end())
+            LoadPage(pageId);
+
+        auto bytes = Serialize(m_pages[pageId]);
+        return winrt::com_array<uint8_t>(bytes.begin(), bytes.end());
+    }
 }

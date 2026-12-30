@@ -26,11 +26,19 @@ namespace Memo
         private bool lassoSelected;
         private readonly HashSet<Section> closedSections = new();
         private Notebook? notebook;
+        private static bool notebookOpen;
         private static readonly MemoEngine.Class engine = new();
         private bool needsRender;
         private string? currentPageId;
 
-        public static void CloseEngine() => engine.CloseNotebook();
+        public static void CloseEngine()
+        {
+            if (notebookOpen)
+                NotesExporter.ExportAll(id => engine.GetPageData(id));
+
+            engine.CloseNotebook();
+            notebookOpen = false;
+        }
 
         private void SaveCurrentPage()
         {
@@ -43,6 +51,7 @@ namespace Memo
             engine.AttachPanel(InkPanel);
             engine.OpenNotebook(System.IO.Path.Combine(
                 Windows.Storage.ApplicationData.Current.LocalFolder.Path, "test.db"));
+            notebookOpen = true;
             BuildToolTray();
             System.Diagnostics.Debug.WriteLine(engine.Hello());
 

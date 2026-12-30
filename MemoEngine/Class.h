@@ -69,6 +69,8 @@ namespace winrt::MemoEngine::implementation
         void CloseNotebook();
         void SavePage(winrt::hstring const& pageId);
 
+        winrt::com_array<uint8_t> GetPageData(winrt::hstring const& pageId);
+
 
 
     private:
