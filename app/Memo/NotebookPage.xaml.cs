@@ -33,6 +33,26 @@ namespace Memo
         private bool needsRender;
         private string? currentPageId;
 
+        private static string DbPath => System.IO.Path.Combine(
+            Windows.Storage.ApplicationData.Current.LocalFolder.Path, "test.db");
+
+        // Lets the homepage read strokes before any notebook has been opened
+        public static byte[] ReadPageData(string pageId)
+        {
+            if (!notebookOpen)
+            {
+                engine.OpenNotebook(DbPath);
+                notebookOpen = true;
+            }
+            return engine.GetPageData(pageId);
+        }
+
+        private void MarkPageModified()
+        {
+            if (PageList.SelectedItem is NotePage page && page.Id.ToString() == currentPageId)
+                page.LastModified = DateTime.Now;
+        }
+
         public static void CloseEngine()
         {
             bool exported = notebookOpen && !SyncService.ViewOnly;
@@ -41,6 +61,7 @@ namespace Memo
 
             engine.CloseNotebook();
             notebookOpen = false;
+            LibraryStore.Save(LibraryStore.Notebooks);
         }
 
         private void SaveCurrentPage()
@@ -151,6 +172,7 @@ namespace Memo
                 InputNonClientPointerSource
                     .GetForWindowId(XamlRoot.ContentIslandEnvironment.AppWindowId)
                     .ClearRegionRects(NonClientRegionKind.Passthrough);
+            LibraryStore.Save(LibraryStore.Notebooks); // keeps the new LastModified
             base.OnNavigatedFrom(e);
         }
 
@@ -476,6 +498,7 @@ namespace Memo
             penId = null;
             engine.EndStroke();
             engine.LassoEnd();
+            if (!lassoSelected) MarkPageModified();
             SaveCurrentPage();
             needsRender = true;
         }
@@ -637,6 +660,7 @@ namespace Memo
         private void DeleteSelected_Click(object sender, RoutedEventArgs e)
         {
             engine.DeleteSelected();
+            MarkPageModified();
             SaveCurrentPage();
             needsRender = true;
         }

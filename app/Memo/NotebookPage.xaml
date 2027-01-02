@@ -50,9 +50,6 @@
                 <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="Redo" IsEnabled="False">
                     <FontIcon Glyph="&#xE7A6;" FontSize="18"/>
                 </Button>
-                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="New window" IsEnabled="False">
-                    <FontIcon Glyph="&#xE8A7;" FontSize="18"/>
-                </Button>
             </StackPanel>
             <StackPanel x:Name="CenterTools" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Button Style="{StaticResource BarButton}" Content="T" FontWeight="SemiBold" FontSize="17" IsEnabled="False"/>

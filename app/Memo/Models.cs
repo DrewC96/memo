@@ -36,6 +36,8 @@ namespace Memo
     public class Notebook : INotifyPropertyChanged
     {
         public Guid Id { get; set; } = Guid.NewGuid();
+        public string? ShelfId { get; set; }
+
         private string _name = "New Notebook";
 
         public string Name
